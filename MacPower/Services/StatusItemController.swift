@@ -232,16 +232,20 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         isRefreshingIcon = true
         defer { isRefreshingIcon = false }
 
-        var fill = appState.menuBarFill(appearance: appearance)
+        var paint = appState.menuBarPaint(appearance: appearance)
         // Bake inactive-menu-bar dimming into the charge layer (view alpha is unreliable
         // on wantsLayer status-item overlays and was leaving us bright lemon/cream).
-        if !emphasized, !fill.isTemplate {
-            fill = fill.withAlpha(0.34)
+        if !emphasized, !paint.fill.isTemplate {
+            paint.fill = paint.fill.withAlpha(0.34)
+        }
+        if !emphasized, let slice = paint.slice, !slice.fill.isTemplate {
+            paint.slice?.fill = slice.fill.withAlpha(0.34)
         }
         let content = MenuBarBatteryRenderer.statusItemContent(
             snapshot: appState.snapshot,
             style: appState.settings.iconStyle,
-            fill: fill,
+            fill: paint.fill,
+            slice: paint.slice,
             appearance: appearance,
             showChargeGlyphs: appState.settings.showChargeGlyphs
         )

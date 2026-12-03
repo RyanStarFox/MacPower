@@ -137,6 +137,10 @@ final class AppSettings {
         static let iconOutlined = "iconOutlined"
         static let digitPlacement = "digitPlacement"
         static let menuBarTint = "menuBarTint"
+        static let menuBarLowPowerIcon = "menuBarLowPowerIcon"
+        static let menuBarLowPowerShare = "menuBarLowPowerShare"
+        static let menuBarLowPowerBasis = "menuBarLowPowerBasis"
+        static let menuBarLowPowerSide = "menuBarLowPowerSide"
         static let palette = "palette"
         static let ringTint = "ringTint"
         static let flowTint = "flowTint"
@@ -268,6 +272,41 @@ final class AppSettings {
     var menuBarTint: MenuBarTintScheme {
         didSet {
             persistTint()
+            onMenuBarChromeChange?()
+        }
+    }
+
+    /// How Low Power Mode shares the menu-bar battery with the level colors.
+    var menuBarLowPowerIcon: MenuBarLowPowerIconMode {
+        didSet {
+            store.set(menuBarLowPowerIcon.rawValue, forKey: Keys.menuBarLowPowerIcon)
+            onMenuBarChromeChange?()
+        }
+    }
+
+    /// Width of the blended low-power strip, as a percent.
+    var menuBarLowPowerShare: Int {
+        didSet {
+            let clamped = min(80, max(1, menuBarLowPowerShare))
+            if clamped != menuBarLowPowerShare {
+                menuBarLowPowerShare = clamped
+                return
+            }
+            store.set(clamped, forKey: Keys.menuBarLowPowerShare)
+            onMenuBarChromeChange?()
+        }
+    }
+
+    var menuBarLowPowerBasis: MenuBarLowPowerShareBasis {
+        didSet {
+            store.set(menuBarLowPowerBasis.rawValue, forKey: Keys.menuBarLowPowerBasis)
+            onMenuBarChromeChange?()
+        }
+    }
+
+    var menuBarLowPowerSide: MenuBarLowPowerShareSide {
+        didSet {
+            store.set(menuBarLowPowerSide.rawValue, forKey: Keys.menuBarLowPowerSide)
             onMenuBarChromeChange?()
         }
     }
@@ -1407,6 +1446,11 @@ final class AppSettings {
             tint = .systemDefault
         }
         menuBarTint = tint
+        menuBarLowPowerIcon = MenuBarLowPowerIconMode(rawValue: defaults.string(forKey: Keys.menuBarLowPowerIcon) ?? "") ?? .lowPowerColor
+        let storedShare = defaults.object(forKey: Keys.menuBarLowPowerShare) == nil ? 20 : defaults.integer(forKey: Keys.menuBarLowPowerShare)
+        menuBarLowPowerShare = min(80, max(1, storedShare))
+        menuBarLowPowerBasis = MenuBarLowPowerShareBasis(rawValue: defaults.string(forKey: Keys.menuBarLowPowerBasis) ?? "") ?? .ofCharge
+        menuBarLowPowerSide = MenuBarLowPowerShareSide(rawValue: defaults.string(forKey: Keys.menuBarLowPowerSide) ?? "") ?? .left
 
         let library: SavedTintLibrary
         if let data = defaults.data(forKey: Keys.savedTintLibrary),

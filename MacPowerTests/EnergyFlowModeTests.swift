@@ -1002,7 +1002,7 @@ final class MenuBarTintTests: XCTestCase {
         XCTAssertEqual(scheme.swatch(percent: 21, flowMode: .discharging), .menuBar)
     }
 
-    func testLowPowerUsesConfiguredThresholdBeforeYellowFallback() {
+    func testLowPowerModesKeepLevelColorsOrPaintYellow() {
         let appearance = NSAppearance(named: .darkAqua)!
         let scheme = MenuBarTintScheme(preset: .custom, mode: .onBattery, bands: [
             MenuBarTintBand(throughPercent: 30, swatch: .systemRed),
@@ -1010,10 +1010,29 @@ final class MenuBarTintTests: XCTestCase {
         ])
         let red = MenuBarTintSwatch.systemRed.paintNSColor(appearance: appearance)
         let yellow = MenuBarTintSwatch.systemYellow.paintNSColor(appearance: appearance)
-        XCTAssertEqual(scheme.fill(percent: 30, flowMode: .discharging, appearance: appearance, lowPowerMode: true).left, red)
-        XCTAssertEqual(scheme.fill(percent: 30, flowMode: .charging, appearance: appearance, lowPowerMode: true).left, red)
-        XCTAssertEqual(scheme.fill(percent: 31, flowMode: .discharging, appearance: appearance, lowPowerMode: true).left, yellow)
-        XCTAssertEqual(scheme.fill(percent: 31, flowMode: .charging, appearance: appearance, lowPowerMode: true).left, yellow)
+        let level = scheme.iconPaint(
+            percent: 30, flowMode: .charging, appearance: appearance,
+            lowPowerOn: true, mode: .level, sharePercent: 20, basis: .ofCharge, side: .left
+        )
+        XCTAssertEqual(level.fill.left, red)
+        XCTAssertNil(level.slice)
+        let whole = scheme.iconPaint(
+            percent: 80, flowMode: .discharging, appearance: appearance,
+            lowPowerOn: true, mode: .lowPowerColor, sharePercent: 20, basis: .ofCharge, side: .left
+        )
+        XCTAssertEqual(whole.fill.left, yellow)
+        let blend = scheme.iconPaint(
+            percent: 50, flowMode: .discharging, appearance: appearance,
+            lowPowerOn: true, mode: .blend, sharePercent: 20, basis: .fixed, side: .right
+        )
+        XCTAssertTrue(blend.fill.isTemplate)
+        XCTAssertEqual(blend.slice?.fraction ?? 0, 0.4, accuracy: 0.001)
+        XCTAssertEqual(blend.slice?.fromLeft, false)
+        let off = scheme.iconPaint(
+            percent: 50, flowMode: .discharging, appearance: appearance,
+            lowPowerOn: false, mode: .blend, sharePercent: 20, basis: .ofCharge, side: .left
+        )
+        XCTAssertNil(off.slice)
     }
 
     func testLowPowerRespectsDisabledAndCustomColors() {
@@ -1022,8 +1041,8 @@ final class MenuBarTintTests: XCTestCase {
         let scheme = MenuBarTintScheme(preset: .custom, mode: .always, bands: [
             MenuBarTintBand(throughPercent: 100, swatch: blue)
         ])
-        XCTAssertEqual(scheme.fill(percent: 5, flowMode: .discharging, appearance: appearance, lowPowerMode: true).left, blue.paintNSColor(appearance: appearance))
-        XCTAssertTrue(MenuBarTintScheme.off.fill(percent: 5, flowMode: .discharging, appearance: appearance, lowPowerMode: true).isTemplate)
+        XCTAssertEqual(scheme.fill(percent: 5, flowMode: .discharging, appearance: appearance).left, blue.paintNSColor(appearance: appearance))
+        XCTAssertTrue(MenuBarTintScheme.off.fill(percent: 5, flowMode: .discharging, appearance: appearance).isTemplate)
         XCTAssertTrue(MenuBarTintScheme.systemDefault.fill(percent: 50, flowMode: .discharging, appearance: appearance, lowPowerMode: false).isTemplate)
     }
 

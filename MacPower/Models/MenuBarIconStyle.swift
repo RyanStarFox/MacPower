@@ -247,6 +247,68 @@ enum MenuBarTintBlend: String, Codable, CaseIterable, Identifiable, Sendable {
     var gradient: Bool { self == .gradient || self == .slideGradient }
 }
 
+/// How the menu-bar battery uses Low Power Mode next to the level colors.
+enum MenuBarLowPowerIconMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// Level colors only. Low Power Mode does not change the icon.
+    case level
+    /// While Low Power Mode is on, the whole charge uses the low-power yellow.
+    case lowPowerColor
+    /// While Low Power Mode is on, one side of the charge is low-power yellow and the rest follows the level.
+    case blend
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .level: "settings.icon.lowPower.level"
+        case .lowPowerColor: "settings.icon.lowPower.color"
+        case .blend: "settings.icon.lowPower.blend"
+        }
+    }
+}
+
+/// Whether the blended strip is a share of the drawn charge, or a fixed share of the whole battery.
+enum MenuBarLowPowerShareBasis: String, Codable, CaseIterable, Identifiable, Sendable {
+    case ofCharge
+    case fixed
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .ofCharge: "settings.icon.lowPower.basis.charge"
+        case .fixed: "settings.icon.lowPower.basis.fixed"
+        }
+    }
+}
+
+enum MenuBarLowPowerShareSide: String, Codable, CaseIterable, Identifiable, Sendable {
+    case left
+    case right
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .left: "settings.icon.lowPower.side.left"
+        case .right: "settings.icon.lowPower.side.right"
+        }
+    }
+}
+
+/// A solid strip painted over part of the charge.
+struct MenuBarChargeSlice: Equatable {
+    var fill: MenuBarResolvedFill
+    /// 0...1 of the charged width.
+    var fraction: CGFloat
+    var fromLeft: Bool
+}
+
+struct MenuBarIconPaint: Equatable {
+    var fill: MenuBarResolvedFill
+    var slice: MenuBarChargeSlice?
+}
+
 struct MenuBarResolvedFill: Equatable {
     var left: NSColor
     var right: NSColor
@@ -681,15 +743,8 @@ struct MenuBarTintScheme: Codable, Equatable, Sendable {
     }
 
     func fill(percent: Double, flowMode: EnergyFlowMode, appearance: NSAppearance, lowPowerMode: Bool = false) -> MenuBarResolvedFill {
+        _ = lowPowerMode
         if preset == .off { return .template }
-        if lowPowerMode {
-            var configured = self
-            configured.mode = .always
-            let chosen = configured.fill(percent: percent, flowMode: flowMode, appearance: appearance)
-            if !chosen.isTemplate { return chosen }
-            let yellow = MenuBarTintSwatch.systemYellow.paintNSColor(appearance: appearance)
-            return MenuBarResolvedFill(left: yellow, right: yellow, isTemplate: false)
-        }
         if mode == .onBattery, flowMode != .discharging, flowMode != .underpowered {
             return .template
         }
@@ -735,6 +790,44 @@ struct MenuBarTintScheme: Codable, Equatable, Sendable {
                 isTemplate: false
             )
         }
+    }
+
+    /// Level colors, with an optional low-power strip. `lowPowerMode` on `fill` is ignored.
+    func iconPaint(
+        percent: Double,
+        flowMode: EnergyFlowMode,
+        appearance: NSAppearance,
+        lowPowerOn: Bool,
+        mode lowPowerIcon: MenuBarLowPowerIconMode,
+        sharePercent: Int,
+        basis: MenuBarLowPowerShareBasis,
+        side: MenuBarLowPowerShareSide
+    ) -> MenuBarIconPaint {
+        var level = fill(percent: percent, flowMode: flowMode, appearance: appearance)
+        guard lowPowerOn, lowPowerIcon != .level, percent > 0 else {
+            return MenuBarIconPaint(fill: level, slice: nil)
+        }
+        if lowPowerIcon == .blend, level.isTemplate {
+            let label = MenuBarTintSwatch.menuBar.paintNSColor(appearance: appearance)
+            level = MenuBarResolvedFill(left: label, right: label, isTemplate: false)
+        }
+        let yellow = MenuBarTintSwatch.systemYellow.paintNSColor(appearance: appearance)
+        let lowPower = MenuBarResolvedFill(left: yellow, right: yellow, isTemplate: false)
+        if lowPowerIcon == .lowPowerColor {
+            return MenuBarIconPaint(fill: lowPower, slice: nil)
+        }
+        let share = CGFloat(min(100, max(1, sharePercent))) / 100
+        let fraction: CGFloat
+        switch basis {
+        case .ofCharge:
+            fraction = share
+        case .fixed:
+            fraction = min(1, share / CGFloat(min(100, max(percent, 0.01)) / 100))
+        }
+        return MenuBarIconPaint(
+            fill: level,
+            slice: MenuBarChargeSlice(fill: lowPower, fraction: fraction, fromLeft: side == .left)
+        )
     }
 
     func fillSwatches(percent: Double, flowMode: EnergyFlowMode) -> (left: MenuBarTintSwatch, right: MenuBarTintSwatch) {

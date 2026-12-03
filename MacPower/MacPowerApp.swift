@@ -56,6 +56,10 @@ struct MenuBarIconKey: Equatable {
     var digits: MenuBarDigitPlacement
     var tint: MenuBarTintScheme
     var showChargeGlyphs: Bool
+    var lowPowerIcon: MenuBarLowPowerIconMode
+    var lowPowerShare: Int
+    var lowPowerBasis: MenuBarLowPowerShareBasis
+    var lowPowerSide: MenuBarLowPowerShareSide
     var language: AppLanguage
 
     @MainActor
@@ -67,6 +71,10 @@ struct MenuBarIconKey: Equatable {
         digits = state.settings.digitPlacement
         tint = state.settings.menuBarTint
         showChargeGlyphs = state.settings.showChargeGlyphs
+        lowPowerIcon = state.settings.menuBarLowPowerIcon
+        lowPowerShare = state.settings.menuBarLowPowerShare
+        lowPowerBasis = state.settings.menuBarLowPowerBasis
+        lowPowerSide = state.settings.menuBarLowPowerSide
         language = state.settings.language
     }
 }
