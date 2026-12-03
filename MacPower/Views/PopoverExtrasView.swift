@@ -305,6 +305,23 @@ enum LowPowerButtonRowLayout {
     }
 }
 
+extension LowPowerButtonColor {
+    func tint(custom: RingIconRGB) -> Color {
+        switch self {
+        case .systemBlue:
+            return .accentColor
+        case .systemYellow:
+            return Color(
+                red: MenuBarTintSwatch.lowBatteryYellowRed,
+                green: MenuBarTintSwatch.lowBatteryYellowGreen,
+                blue: MenuBarTintSwatch.lowBatteryYellowBlue
+            )
+        case .custom:
+            return custom.color
+        }
+    }
+}
+
 struct LowPowerSection: View {
     var strategy: LowPowerPreset?
     var savedStrategy: LowPowerPreset?
@@ -315,6 +332,8 @@ struct LowPowerSection: View {
     var panelWidth: CGFloat
     var layout: LowPowerButtonLayout
     var visibility: LowPowerButtonVisibility
+    var activeTint: Color = .accentColor
+    var tintExtent: LowPowerButtonTintExtent = .icon
     var onStrategy: (LowPowerPreset) -> Void
     var onToggleNow: () -> Void
     var showsSettingsButton: Bool = false
@@ -459,6 +478,8 @@ struct LowPowerSection: View {
                 systemImage: "battery.25percent",
                 detail: nil,
                 iconActive: lowPowerOn == true,
+                activeTint: activeTint,
+                tintExtent: tintExtent,
                 fillsHeight: sideBySide
             )
         }
@@ -498,6 +519,8 @@ struct EnergyModeButton: View {
     var systemImage = "battery.100percent"
     var detail: String?
     var iconActive = false
+    var activeTint: Color = .accentColor
+    var tintExtent: LowPowerButtonTintExtent = .icon
     var lineLimit = 1
     var fillsHeight = false
     /// Hidden copies of every label, so the button stays as tall as the tallest one.
@@ -510,7 +533,7 @@ struct EnergyModeButton: View {
                 .font(.system(size: LowPowerButtonRowLayout.fontSize, weight: .medium))
                 .foregroundStyle(iconActive ? Color.white : (systemImage == "battery.25percent" ? Color.primary.opacity(0.55) : Color.primary))
                 .frame(width: LowPowerButtonRowLayout.iconSide, height: LowPowerButtonRowLayout.iconSide)
-                .background(Circle().fill(iconActive ? Color.accentColor : Color.primary.opacity(0.08)))
+                .background(Circle().fill(iconActive ? activeTint : Color.primary.opacity(0.08)))
             if let detail {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
@@ -546,7 +569,7 @@ struct EnergyModeButton: View {
         )
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
+                .fill(iconActive && tintExtent == .button ? activeTint.opacity(0.22) : Color.primary.opacity(0.06))
         )
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }

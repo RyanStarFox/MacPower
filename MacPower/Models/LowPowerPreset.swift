@@ -116,3 +116,49 @@ enum LowPowerButtonVisibility: String, CaseIterable, Identifiable, Sendable {
         return visibility
     }
 }
+
+/// Color of the low-power button while that mode is on.
+enum LowPowerButtonColor: String, CaseIterable, Identifiable, Sendable {
+    case systemBlue
+    case systemYellow
+    case custom
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .systemBlue: "settings.lowPower.color.blue"
+        case .systemYellow: "settings.lowPower.color.yellow"
+        case .custom: "settings.lowPower.color.custom"
+        }
+    }
+
+    static let fallback = LowPowerButtonColor.systemBlue
+
+    static func resolved(stored raw: String?) -> LowPowerButtonColor {
+        guard let raw, let color = LowPowerButtonColor(rawValue: raw) else { return fallback }
+        return color
+    }
+}
+
+/// How far the active color spreads. The icon only, or the whole button with a pale surround.
+enum LowPowerButtonTintExtent: String, CaseIterable, Identifiable, Sendable {
+    case icon
+    case button
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .icon: "settings.lowPower.extent.icon"
+        case .button: "settings.lowPower.extent.button"
+        }
+    }
+
+    static let fallback = LowPowerButtonTintExtent.icon
+
+    static func resolved(stored raw: String?) -> LowPowerButtonTintExtent {
+        guard let raw, let extent = LowPowerButtonTintExtent(rawValue: raw) else { return fallback }
+        return extent
+    }
+}

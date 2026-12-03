@@ -16915,6 +16915,150 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Кнопки в панели" } }
       }
     },
+    "settings.lowPower.color.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按钮颜色" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "按鈕顏色" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Button color" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Button color" } }
+      }
+    },
+    "settings.lowPower.color.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on. System yellow is the same yellow as a low menu-bar battery." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "低电量模式开着时使用。系统低电量黄和菜单栏低电量电池是同一个黄。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "低電量模式開著時使用。系統低電量黃和選單列低電量電池是同一個黃。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Shown while Low Power Mode is on." } }
+      }
+    },
+    "settings.lowPower.color.blue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统蓝" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統藍" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "de": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "es": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "it": { "stringUnit": { "state": "translated", "value": "System blue" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "System blue" } }
+      }
+    },
+    "settings.lowPower.color.yellow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统低电量黄" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統低電量黃" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "de": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "es": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "it": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "System low-power yellow" } }
+      }
+    },
+    "settings.lowPower.color.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "自訂" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Custom" } }
+      }
+    },
+    "settings.lowPower.extent.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "颜色范围" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "顏色範圍" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Color extent" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Color extent" } }
+      }
+    },
+    "settings.lowPower.extent.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "图标保持这个颜色。扩到整个按钮时，按钮周围是同一颜色的浅色。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "圖示保持這個顏色。擴到整個按鈕時，按鈕周圍是同一顏色的淺色。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "de": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "es": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "it": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "The icon stays the full color. The whole button adds a pale tint around it." } }
+      }
+    },
+    "settings.lowPower.extent.icon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅图标" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "僅圖示" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Icon only" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Icon only" } }
+      }
+    },
+    "settings.lowPower.extent.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "整个按钮" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "整個按鈕" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Whole button" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Whole button" } }
+      }
+    },
     "settings.lowPower.layout.header": {
       "extractionState": "manual",
       "localizations": {
