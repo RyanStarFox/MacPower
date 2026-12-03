@@ -118,77 +118,24 @@ private final class SettingsSizerView: NSView {
     }
 }
 
-/// Observers holding the title bar's tint layers plain, keyed by layer.
-@MainActor private var titlebarTintPins: [ObjectIdentifier: [NSKeyValueObservation]] = [:]
-
-private func makePlain(_ layer: CALayer) {
-    guard layer.opacity != 1 || layer.filters?.isEmpty == false else { return }
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    layer.opacity = 1
-    layer.filters = nil
-    CATransaction.commit()
-}
-
 extension NSWindow {
-    /// The settings content paints a solid background, so the window's background
-    /// material and the title bar's blur add nothing visible.
+    /// Keep the title bar's frosted material, like System Settings. Only the hairline
+    /// under it is hidden, so the page title sits in that strip instead of a solid bar.
     func styleSettingsChrome() {
         guard let themeFrame = contentView?.superview else { return }
-        for view in themeFrame.subviews where view is NSVisualEffectView {
-            view.isHidden = true
-        }
-        func hideBackdrops(in view: NSView) {
-            for sub in view.subviews {
-                if let layer = sub.layer, String(describing: type(of: layer)).contains("Backdrop") {
-                    sub.isHidden = true
-                } else {
-                    hideBackdrops(in: sub)
-                }
-            }
-        }
-        // The title bar's fill must stay: it covers the strip the compositor leaves
-        // black after the window grows. Its hairline over the tabs goes. Its tint is
-        // the window color, but drawn translucent and through a color filter that
-        // lifts it lighter than the window in dark mode, so it is held opaque and
-        // unfiltered (AppKit restores both after every resize).
-        func pinTint(_ layer: CALayer) {
-            makePlain(layer)
-            let id = ObjectIdentifier(layer)
-            guard titlebarTintPins[id] == nil else { return }
-            titlebarTintPins[id] = [
-                layer.observe(\.opacity) { layer, _ in makePlain(layer) },
-                layer.observe(\.filters) { layer, _ in makePlain(layer) },
-            ]
-        }
-        func styleTitlebarFill(in layer: CALayer) {
+        func hideHairline(in layer: CALayer) {
             for sub in layer.sublayers ?? [] {
-                if sub.frame.height > 0, sub.frame.height <= 1, sub.frame.minY < 0 {
+                if sub.frame.height > 0, sub.frame.height <= 1 {
                     sub.isHidden = true
-                } else if String(describing: type(of: sub)).contains("Backdrop"),
-                          sub.opacity < 1, sub.frame.width > 0 {
-                    pinTint(sub)
                 } else {
-                    styleTitlebarFill(in: sub)
+                    hideHairline(in: sub)
                 }
             }
         }
         for container in themeFrame.subviews {
             let name = String(describing: type(of: container))
-            if name.contains("Pocket") {
-                container.isHidden = true
-            } else if name.contains("Titlebar") {
-                hideBackdrops(in: container)
-                for background in container.subviews
-                where String(describing: type(of: background)).contains("TitlebarBackground") {
-                    if titlebarAppearsTransparent {
-                        // The sidebar and the page title draw the strip themselves,
-                        // like System Settings. A fill here would cut across both.
-                        background.isHidden = true
-                    } else if let layer = background.layer {
-                        styleTitlebarFill(in: layer)
-                    }
-                }
+            if name.contains("Titlebar"), let layer = container.layer {
+                hideHairline(in: layer)
             }
         }
     }
@@ -613,6 +560,95 @@ private enum SettingsSymbolGlyphs {
     }
 }
 
+/// Tracks how far the settings form has scrolled below its resting position, in points.
+private struct SettingsScrollTracking: ViewModifier {
+    @Binding var offset: CGFloat
+    let pane: SettingsView.Pane
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top
+            } action: { _, scrolled in
+                offset = max(0, scrolled)
+            }
+        } else {
+            content.background(SettingsScrollProbe(offset: $offset).id(pane))
+        }
+    }
+}
+
+/// Reports how far the enclosing form has scrolled, in points.
+private struct SettingsScrollProbe: NSViewRepresentable {
+    @Binding var offset: CGFloat
+
+    func makeNSView(context: Context) -> SettingsScrollProbeView {
+        let view = SettingsScrollProbeView()
+        view.onScroll = { offset = $0 }
+        return view
+    }
+
+    func updateNSView(_ nsView: SettingsScrollProbeView, context: Context) {
+        nsView.onScroll = { offset = $0 }
+    }
+}
+
+private final class SettingsScrollProbeView: NSView {
+    var onScroll: ((CGFloat) -> Void)?
+    private var observation: NSKeyValueObservation?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        observation = nil
+        guard window != nil else { return }
+        DispatchQueue.main.async { [weak self] in self?.attach() }
+    }
+
+    private var attempts = 0
+
+    /// The probe sits behind the form, beside its scroll view rather than inside it,
+    /// so look outward for the scroll view that covers the same rectangle.
+    private func attach() {
+        guard observation == nil, window != nil else { return }
+        guard let scroll = enclosingScrollView ?? coveringScrollView() else {
+            attempts += 1
+            if attempts < 20 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.attach() }
+            }
+            return
+        }
+        let clip = scroll.contentView
+        clip.postsBoundsChangedNotifications = true
+        // Each page opens scrolled to the top, so its first origin is the resting one.
+        let resting = clip.bounds.origin.y
+        observation = clip.observe(\.bounds, options: [.initial, .new]) { [weak self] clip, _ in
+            let y = max(0, clip.bounds.origin.y - resting)
+            DispatchQueue.main.async { self?.onScroll?(y) }
+        }
+    }
+
+    private func coveringScrollView() -> NSScrollView? {
+        let mine = convert(bounds, to: nil)
+        var node = superview
+        while let current = node {
+            if let found = Self.scrollView(in: current, overlapping: mine) { return found }
+            node = current.superview
+        }
+        return nil
+    }
+
+    private static func scrollView(in view: NSView, overlapping rect: NSRect) -> NSScrollView? {
+        for sub in view.subviews {
+            if let scroll = sub as? NSScrollView,
+               scroll.convert(scroll.bounds, to: nil).intersection(rect).height > rect.height * 0.5 {
+                return scroll
+            }
+            if let found = scrollView(in: sub, overlapping: rect) { return found }
+        }
+        return nil
+    }
+}
+
 /// The system sidebar material, so the column picks up the desktop behind the
 /// window and dims when the window is inactive, as System Settings does.
 private struct SettingsSidebarMaterial: NSViewRepresentable {
@@ -746,6 +782,8 @@ struct SettingsView: View {
     @State private var popoverDrag = PopoverBlockDragState()
     @State private var ringScaleSlot: RingSlot?
     @State private var ringIconEditor: RingSlot?
+    /// How far the settings form has scrolled. The title blur fades in from this.
+    @State private var settingsScroll: CGFloat = 0
 
     init(appState: AppState) {
         self.appState = appState
@@ -769,6 +807,7 @@ struct SettingsView: View {
         }
         // The sidebar and the detail column each run up under the transparent
         // title strip and leave SettingsChrome.stripHeight for it themselves.
+        .ignoresSafeArea(edges: .top)
         .frame(width: SettingsColumn.width, height: displayHeight, alignment: .topLeading)
         .background {
             SettingsWindowSizer(height: displayHeight)
@@ -781,9 +820,6 @@ struct SettingsView: View {
         .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         .animation(nil, value: pane)
         .background(Color(nsColor: .windowBackgroundColor))
-        // Full-size content view: the title strip is left by hand in each column,
-        // so SwiftUI's safe area cannot shift the tabs between panes.
-        .ignoresSafeArea()
         .environment(\.locale, appState.settings.resolvedLocale)
         .id(appState.settings.language)
         .onChange(of: appState.settings.language) { _, _ in
@@ -877,37 +913,56 @@ struct SettingsView: View {
         }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .scrollIndicators(.hidden)
-        // The traffic lights sit in the strip above the first row.
+        // Rows start under the traffic lights. The material fills that strip too.
         .padding(.top, SettingsChrome.stripHeight)
         .frame(width: SettingsColumn.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
         .background {
             SettingsSidebarMaterial()
+                .ignoresSafeArea(edges: .top)
         }
     }
 
+    private var settingsPageTitle: some View {
+        Text(selectedTitle)
+            .font(.system(size: SettingsChrome.titleSize, weight: .bold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .padding(.horizontal, SettingsChrome.titleLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: SettingsChrome.stripHeight)
+            .zIndex(1)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
     private var settingsDetail: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // The page title lives in the title strip, beside the traffic lights'
-            // row, the way System Settings shows it in its toolbar.
-            Text(selectedTitle)
-                .font(.system(size: SettingsChrome.titleSize, weight: .bold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .padding(.horizontal, SettingsChrome.titleLeading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: SettingsChrome.stripHeight)
-                .accessibilityAddTraits(.isHeader)
+        let content = Group {
             if pane == .tutorial {
                 tutorialPane
             } else {
                 settingsForm
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .frame(width: SettingsColumn.contentWidth, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .topLeading)
         .background(Color(nsColor: .windowBackgroundColor))
+
+        // The form's scroll view otherwise draws over the title. The bar keeps
+        // the title above the content and pushes the first section below it.
+        if #available(macOS 26.0, *) {
+            content
+                .safeAreaBar(edge: .top, spacing: 0) { settingsPageTitle }
+                .scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content.safeAreaInset(edge: .top, spacing: 0) {
+                settingsPageTitle.background {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .opacity(min(1, max(0, settingsScroll / 48)))
+                }
+            }
+        }
     }
 
     /// The tutorial as a short book: a contents menu, one page at a time, and
@@ -975,6 +1030,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .id(tutorialPage)
             }
+            .id(pane)
             .scrollBounceBehavior(.basedOnSize)
 
             Divider()
@@ -1937,8 +1993,11 @@ struct SettingsView: View {
             case .tutorial: EmptyView()
             }
         }
+        .id(pane)
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .modifier(SettingsScrollTracking(offset: $settingsScroll, pane: pane))
+        .onChange(of: pane) { _, _ in settingsScroll = 0 }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(SettingsFormWidthLock())
@@ -2802,7 +2861,7 @@ struct SettingsView: View {
         HStack(alignment: .bottom, spacing: 4) {
             ForEach(menuBarLevelSamples) { sample in
                 VStack(spacing: 6) {
-                    menuBarGlyph(percent: sample.percent, flowMode: sample.flowMode, scheme: appState.settings.menuBarTint, scale: 1.35)
+                    menuBarGlyph(percent: sample.percent, flowMode: sample.flowMode, scheme: appState.settings.menuBarTint, scale: 2)
                     Group {
                         if sample.flowMode == .charging {
                             Text("settings.menuBar.preview.charging")
@@ -2825,18 +2884,20 @@ struct SettingsView: View {
         let snapshot = tutorialPowerSnapshot(percent: percent, flowMode: flowMode)
         let fill = scheme.fill(percent: percent, flowMode: flowMode, appearance: appearance)
         let style = appState.settings.iconStyle
+        let screen = NSScreen.main?.backingScaleFactor ?? 2
         let image = MenuBarBatteryRenderer.image(
             snapshot: snapshot,
             style: style,
             fill: fill,
             appearance: appearance,
-            showChargeGlyphs: appState.settings.showChargeGlyphs
+            showChargeGlyphs: appState.settings.showChargeGlyphs,
+            pixelScale: scale * screen
         )
         return HStack(spacing: 2) {
             Image(nsImage: image)
                 .renderingMode(fill.isTemplate ? .template : .original)
                 .resizable()
-                .interpolation(.high)
+                .interpolation(.none)
                 .frame(width: image.size.width * scale, height: image.size.height * scale)
             if style.showsPercentBeside {
                 Text(verbatim: "\(Int(percent))%")

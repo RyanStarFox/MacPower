@@ -21,10 +21,11 @@ enum MenuBarBatteryRenderer {
         fill: MenuBarResolvedFill,
         slice: MenuBarChargeSlice? = nil,
         appearance: NSAppearance,
-        showChargeGlyphs: Bool
+        showChargeGlyphs: Bool,
+        pixelScale: CGFloat = 2
     ) -> NSImage {
         let prepared = prepare(snapshot: snapshot, style: style, fill: fill, appearance: appearance, showChargeGlyphs: showChargeGlyphs)
-        let image = rasterImage(size: prepared.size, appearance: appearance) { rect in
+        let image = rasterImage(size: prepared.size, appearance: appearance, pixelScale: pixelScale) { rect in
             drawBattery(
                 in: rect,
                 metrics: prepared.metrics,
@@ -140,9 +141,10 @@ enum MenuBarBatteryRenderer {
     private static func rasterImage(
         size: NSSize,
         appearance: NSAppearance,
+        pixelScale: CGFloat = 2,
         draw: @escaping (NSRect) -> Void
     ) -> NSImage {
-        let scale: CGFloat = 2
+        let scale = max(pixelScale, 1)
         let image = NSImage(size: size)
         let pixelsWide = max(1, Int((size.width * scale).rounded(.up)))
         let pixelsHigh = max(1, Int((size.height * scale).rounded(.up)))
