@@ -90,6 +90,10 @@ struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {
     var sideGlyphs: [BluetoothBatteryPart: GlyphSlot]
     /// Custom half colors. Nil follows that half's battery color.
     var sideColors: [BluetoothBatteryPart: RingIconRGB]
+    /// A saved ring color. Nil uses the battery color.
+    var colorID: UUID?
+    /// Per-part colors for a combined ring. Missing parts use `colorID`.
+    var partColorIDs: [BluetoothBatteryPart: UUID]
 
     static func make(
         parts: [BluetoothBatteryPart],
@@ -106,7 +110,9 @@ struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {
             iconColor: nil,
             automaticIcons: true,
             sideGlyphs: [:],
-            sideColors: [:]
+            sideColors: [:],
+            colorID: nil,
+            partColorIDs: [:]
         )
         ring.applyAutomaticIcons(model: model)
         return ring
@@ -136,7 +142,7 @@ struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, parts, whenDisconnected, whenIncomplete, glyph, iconColor
-        case automaticIcons, sideGlyphs, sideColors
+        case automaticIcons, sideGlyphs, sideColors, colorID, partColorIDs
     }
 
     init(
@@ -148,7 +154,9 @@ struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {
         iconColor: RingIconRGB?,
         automaticIcons: Bool,
         sideGlyphs: [BluetoothBatteryPart: GlyphSlot],
-        sideColors: [BluetoothBatteryPart: RingIconRGB]
+        sideColors: [BluetoothBatteryPart: RingIconRGB],
+        colorID: UUID?,
+        partColorIDs: [BluetoothBatteryPart: UUID]
     ) {
         self.id = id
         self.parts = parts
@@ -159,6 +167,8 @@ struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {
         self.automaticIcons = automaticIcons
         self.sideGlyphs = sideGlyphs
         self.sideColors = sideColors
+        self.colorID = colorID
+        self.partColorIDs = partColorIDs
     }
 
     init(from decoder: Decoder) throws {
@@ -171,6 +181,8 @@ struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {
         iconColor = try container.decodeIfPresent(RingIconRGB.self, forKey: .iconColor)
         sideGlyphs = try container.decodeIfPresent([BluetoothBatteryPart: GlyphSlot].self, forKey: .sideGlyphs) ?? [:]
         sideColors = try container.decodeIfPresent([BluetoothBatteryPart: RingIconRGB].self, forKey: .sideColors) ?? [:]
+        colorID = try container.decodeIfPresent(UUID.self, forKey: .colorID)
+        partColorIDs = try container.decodeIfPresent([BluetoothBatteryPart: UUID].self, forKey: .partColorIDs) ?? [:]
         if let stored = try container.decodeIfPresent(Bool.self, forKey: .automaticIcons) {
             automaticIcons = stored
         } else {
@@ -636,19 +648,26 @@ struct RingItem: Codable, Equatable, Hashable, Identifiable, Sendable {
     var ringID: UUID?
     /// Older saves named one part instead of a display ring.
     var part: BluetoothBatteryPart?
+    /// A user command whose stdout contains a number.
+    var commandID: UUID?
 
     var id: String {
         if let slot { return "slot:\(slot.rawValue)" }
+        if let commandID { return "command:\(commandID.uuidString)" }
         if let ringID { return "device:\(address ?? ""):\(ringID.uuidString)" }
         return "device:\(address ?? ""):\(part?.rawValue ?? "")"
     }
 
     static func slot(_ slot: RingSlot) -> RingItem {
-        RingItem(slot: slot, address: nil, ringID: nil, part: nil)
+        RingItem(slot: slot, address: nil, ringID: nil, part: nil, commandID: nil)
     }
 
     static func bluetooth(address: String, ringID: UUID) -> RingItem {
-        RingItem(slot: nil, address: address, ringID: ringID, part: nil)
+        RingItem(slot: nil, address: address, ringID: ringID, part: nil, commandID: nil)
+    }
+
+    static func command(_ id: UUID) -> RingItem {
+        RingItem(slot: nil, address: nil, ringID: nil, part: nil, commandID: id)
     }
 
     var ringSlot: RingSlot? { slot }
@@ -740,6 +759,7 @@ enum RingBoard {
         let live = Dictionary(uniqueKeysWithValues: seen.map { ($0.address, $0) })
         return rows.compactMap { row in
             let kept = row.filter { item in
+                if item.commandID != nil { return true }
                 guard item.slot == nil else { return true }
                 return resolve(item, saved: saved).flatMap { ring in
                     let reading = item.address.flatMap { live[$0] }
@@ -776,10 +796,180 @@ enum RingBoard {
     static func linkedRows(_ rows: [[RingItem]], devices: [BluetoothRingDevice]) -> [[RingItem]] {
         rows.map { row in
             row.compactMap { item in
-                guard item.slot == nil, item.ringID == nil else { return item }
+                guard item.slot == nil, item.ringID == nil, item.commandID == nil else { return item }
                 guard let address = item.address, let ring = resolve(item, devices: devices) else { return nil }
                 return .bluetooth(address: address, ringID: ring.id)
             }
         }
+    }
+}
+
+struct CommandRingStop: Codable, Equatable, Sendable {
+    var value: Double
+    var percent: Double
+}
+
+enum CommandRingScale: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// Minimum and maximum map linearly onto an empty and a full ring.
+    case range
+    /// One number sits at half a ring. Zero and larger values approach the ends, like network speed.
+    case midpoint
+    /// The user lists values and the percents they should show.
+    case stops
+
+    var id: String { rawValue }
+}
+
+struct CommandRing: Codable, Equatable, Identifiable, Sendable {
+    var id: UUID
+    var name: String
+    var command: String
+    var scale: CommandRingScale
+    var minimum: Double
+    var maximum: Double
+    var midpoint: Double
+    var stops: [CommandRingStop]
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, command, scale, minimum, maximum, midpoint, stops
+    }
+
+    static func make(
+        name: String,
+        command: String,
+        scale: CommandRingScale,
+        minimum: Double,
+        maximum: Double,
+        midpoint: Double,
+        stops: [CommandRingStop]
+    ) -> CommandRing {
+        CommandRing(
+            id: UUID(),
+            name: name,
+            command: command,
+            scale: scale,
+            minimum: minimum,
+            maximum: maximum,
+            midpoint: midpoint,
+            stops: stops
+        )
+    }
+
+    /// Ring fill, 0...100, for a number printed by the command.
+    func percent(for value: Double) -> Double {
+        switch scale {
+        case .range:
+            let span = maximum - minimum
+            guard span != 0, span.isFinite else { return value <= minimum ? 0 : 100 }
+            return min(100, max(0, (value - minimum) / span * 100))
+        case .midpoint:
+            return NetworkRateFormat.ringPercent(bytesPerSecond: value, centerBytesPerSecond: midpoint)
+        case .stops:
+            let ordered = stops.sorted { $0.value < $1.value }
+            guard let first = ordered.first else { return 0 }
+            guard value > first.value else { return min(100, max(0, first.percent)) }
+            guard let last = ordered.last, value < last.value else {
+                return min(100, max(0, ordered.last?.percent ?? 0))
+            }
+            for index in ordered.indices.dropLast() {
+                let left = ordered[index]
+                let right = ordered[index + 1]
+                guard value <= right.value else { continue }
+                let span = right.value - left.value
+                guard span != 0 else { return min(100, max(0, right.percent)) }
+                let t = (value - left.value) / span
+                return min(100, max(0, left.percent + (right.percent - left.percent) * t))
+            }
+            return min(100, max(0, last.percent))
+        }
+    }
+
+    init(
+        id: UUID,
+        name: String,
+        command: String,
+        scale: CommandRingScale,
+        minimum: Double,
+        maximum: Double,
+        midpoint: Double,
+        stops: [CommandRingStop]
+    ) {
+        self.id = id
+        self.name = name
+        self.command = command
+        self.scale = scale
+        self.minimum = minimum
+        self.maximum = maximum
+        self.midpoint = midpoint
+        self.stops = stops
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        command = try container.decode(String.self, forKey: .command)
+        scale = try container.decodeIfPresent(CommandRingScale.self, forKey: .scale) ?? .range
+        minimum = try container.decodeIfPresent(Double.self, forKey: .minimum) ?? 0
+        maximum = try container.decodeIfPresent(Double.self, forKey: .maximum) ?? 100
+        midpoint = try container.decodeIfPresent(Double.self, forKey: .midpoint) ?? 50
+        stops = try container.decodeIfPresent([CommandRingStop].self, forKey: .stops)
+            ?? [CommandRingStop(value: 0, percent: 0), CommandRingStop(value: 100, percent: 100)]
+    }
+}
+
+enum CommandRingRunner {
+    static func firstNumber(in text: String) -> Double? {
+        let pattern = #"-?(?:\d+\.\d+|\d+|\.\d+)"#
+        guard let match = text.range(of: pattern, options: .regularExpression) else { return nil }
+        return Double(text[match])
+    }
+
+    static func value(command: String) -> Double? {
+        let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-c", trimmed]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        let box = Collected()
+        pipe.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            guard !chunk.isEmpty else { return }
+            box.append(chunk)
+        }
+        do {
+            try process.run()
+        } catch {
+            pipe.fileHandleForReading.readabilityHandler = nil
+            return nil
+        }
+        let group = DispatchGroup()
+        group.enter()
+        process.terminationHandler = { _ in group.leave() }
+        if group.wait(timeout: .now() + 2) == .timedOut {
+            process.terminate()
+            group.wait()
+        }
+        pipe.fileHandleForReading.readabilityHandler = nil
+        let text = String(data: box.data, encoding: .utf8) ?? ""
+        return firstNumber(in: text)
+    }
+}
+
+private final class Collected: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage = Data()
+    func append(_ chunk: Data) {
+        lock.lock()
+        if storage.count < 8192 { storage.append(chunk) }
+        lock.unlock()
+    }
+    var data: Data {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
     }
 }

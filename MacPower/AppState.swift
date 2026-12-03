@@ -24,6 +24,8 @@ final class AppState {
     var publicIPv4Failed = false
     var publicIPv6Failed = false
     var bluetoothDevices: [BluetoothSeenDevice] = []
+    /// Latest number printed by each command ring. Missing means the command has not succeeded yet.
+    var commandReadings: [UUID: Double] = [:]
     var bluetoothScanWanted = false {
         didSet { syncBluetoothMonitoring() }
     }
@@ -59,6 +61,7 @@ final class AppState {
     @ObservationIgnored
     private var updateCheckLoop: Task<Void, Never>?
     @ObservationIgnored private var bluetoothTask: Task<Void, Never>?
+    @ObservationIgnored private var commandTask: Task<Void, Never>?
 
     private var settingsWindow: NSWindow?
     @ObservationIgnored
@@ -109,9 +112,13 @@ final class AppState {
         settings.onBluetoothDevicesChange = { [weak self] in
             self?.syncBluetoothMonitoring()
         }
+        settings.onCommandRingsChange = { [weak self] in
+            self?.syncCommandMonitoring()
+        }
         syncTopAppSampling()
         syncLocalIP(fetchPublic: false)
         syncBluetoothMonitoring()
+        syncCommandMonitoring()
     }
 
     func setPopoverOpen(_ open: Bool) {
@@ -121,6 +128,7 @@ final class AppState {
         syncPopoverExtras()
         syncLocalIP(fetchPublic: open)
         syncBluetoothMonitoring()
+        syncCommandMonitoring()
     }
 
     /// Each read runs `system_profiler`, a whole process, so the 8-second loop
@@ -140,6 +148,39 @@ final class AppState {
             bluetoothTask?.cancel()
             bluetoothTask = nil
         }
+    }
+
+    /// Command rings run a shell only while the panel is open.
+    func syncCommandMonitoring() {
+        let needed = isPopoverOpen && !settings.commandRings.isEmpty
+        if needed {
+            guard commandTask == nil else { return }
+            commandTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    await self?.refreshCommandRings()
+                    let seconds = self?.settings.commandRingInterval ?? 3
+                    let nanos = UInt64(max(1, seconds) * 1_000_000_000)
+                    try? await Task.sleep(nanoseconds: nanos)
+                }
+            }
+        } else {
+            commandTask?.cancel()
+            commandTask = nil
+        }
+    }
+
+    func refreshCommandRings() async {
+        let rings = settings.commandRings
+        let readings = await Task.detached(priority: .utility) {
+            var values: [UUID: Double] = [:]
+            for ring in rings {
+                if let value = CommandRingRunner.value(command: ring.command) {
+                    values[ring.id] = value
+                }
+            }
+            return values
+        }.value
+        commandReadings = readings
     }
 
     func refreshBluetoothNow() async {

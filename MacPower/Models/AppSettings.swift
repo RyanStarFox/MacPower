@@ -161,6 +161,8 @@ final class AppSettings {
         static let ringOddRow = "ringOddRow"
         static let ringRows = "ringRows"
         static let bluetoothRingDevices = "bluetoothRingDevices"
+        static let commandRings = "commandRings"
+        static let commandRingInterval = "commandRingInterval"
         static let slotIconColors = "slotIconColors"
         static let visibleRings = "visibleRings"
         static let showDownloadSpeed = "showDownloadSpeed"
@@ -396,6 +398,30 @@ final class AppSettings {
             onBluetoothDevicesChange?()
         }
     }
+
+    /// Commands the user added. Each one's first printed number fills a ring.
+    var commandRings: [CommandRing] {
+        didSet {
+            persistCommandRings()
+            onCommandRingsChange?()
+        }
+    }
+
+    var onCommandRingsChange: (() -> Void)?
+
+    /// How often custom rings run their command while the panel is open.
+    var commandRingInterval: Double {
+        didSet {
+            let clamped = min(120, max(1, commandRingInterval))
+            if clamped != commandRingInterval {
+                commandRingInterval = clamped
+                return
+            }
+            store.set(clamped, forKey: Keys.commandRingInterval)
+        }
+    }
+
+    static let commandRingIntervalRange: ClosedRange<Double> = 1...120
 
     /// Custom center-icon colors for built-in rings. Missing means system ink.
     var slotIconColors: [String: RingIconRGB] {
@@ -747,6 +773,18 @@ final class AppSettings {
         appendBluetoothItems(address: address, ringIDs: [ring.id])
     }
 
+    func assignBluetoothRingColor(address: String, ringID: UUID, colorID: UUID) {
+        updateBluetoothRing(address: address, ringID: ringID) { ring in
+            ring.colorID = colorID
+        }
+    }
+
+    func assignBluetoothPartColor(address: String, ringID: UUID, part: BluetoothBatteryPart, colorID: UUID) {
+        updateBluetoothRing(address: address, ringID: ringID) { ring in
+            ring.partColorIDs[part] = colorID
+        }
+    }
+
     func removeBluetoothDisplayRing(address: String, ringID: UUID) {
         guard let index = bluetoothRingDevices.firstIndex(where: { $0.address == address }) else { return }
         bluetoothRingDevices[index].rings.removeAll { $0.id == ringID }
@@ -832,6 +870,24 @@ final class AppSettings {
     private func persistBluetoothDevices() {
         guard let data = try? JSONEncoder().encode(bluetoothRingDevices) else { return }
         store.set(data, forKey: Keys.bluetoothRingDevices)
+    }
+
+    func addCommandRing(_ ring: CommandRing) {
+        commandRings.append(ring)
+        if ringRows.isEmpty { ringRows = [[]] }
+        ringRows[ringRows.count - 1].append(.command(ring.id))
+    }
+
+    func removeCommandRing(id: UUID) {
+        commandRings.removeAll { $0.id == id }
+        ringRows = occupiedRows(ringRows.map { row in
+            row.filter { $0.commandID != id }
+        })
+    }
+
+    private func persistCommandRings() {
+        guard let data = try? JSONEncoder().encode(commandRings) else { return }
+        store.set(data, forKey: Keys.commandRings)
     }
 
     private func persistSlotIconColors() {
@@ -1454,6 +1510,18 @@ final class AppSettings {
         ringRows = linkedRows
         ringRowIDs = linkedRows.map { _ in UUID() }
         bluetoothRingDevices = loadedDevices
+        if let data = defaults.data(forKey: Keys.commandRings),
+           let stored = try? JSONDecoder().decode([CommandRing].self, from: data) {
+            commandRings = stored
+        } else {
+            commandRings = []
+        }
+        if defaults.object(forKey: Keys.commandRingInterval) == nil {
+            commandRingInterval = 3
+        } else {
+            let stored = defaults.double(forKey: Keys.commandRingInterval)
+            commandRingInterval = min(120, max(1, stored))
+        }
         if let data = defaults.data(forKey: Keys.slotIconColors),
            let stored = try? JSONDecoder().decode([String: RingIconRGB].self, from: data) {
             slotIconColors = stored

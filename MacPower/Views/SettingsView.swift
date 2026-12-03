@@ -724,6 +724,7 @@ struct SettingsView: View {
     @State private var ringEditingBandID: UUID?
     @State private var ringOptionsItemID: String?
     @State private var showingBluetoothDevices = false
+    @State private var showingCommandRing = false
     @State private var showingAuthorSupport = false
     @State private var bluetoothIconEditor: BluetoothIconEdit?
 
@@ -3072,9 +3073,11 @@ struct SettingsView: View {
                 ringsPanelPreview
             }
             .task {
-                // Headphone levels are read only while the panel is open; read once for the preview.
                 if !appState.settings.bluetoothRingDevices.isEmpty {
                     await appState.refreshBluetoothNow()
+                }
+                if !appState.settings.commandRings.isEmpty {
+                    await appState.refreshCommandRings()
                 }
             }
         }
@@ -3099,8 +3102,20 @@ struct SettingsView: View {
                 } label: {
                     Label("settings.rings.bluetooth.addDevice", systemImage: "headphones")
                 }
+                Button {
+                    showingCommandRing = true
+                } label: {
+                    Label("settings.rings.command.add", systemImage: "terminal")
+                }
                 Spacer(minLength: 0)
             }
+            topAppStepper(
+                "settings.rings.command.interval",
+                value: Int(appState.settings.commandRingInterval.rounded()),
+                unit: "settings.topApps.seconds",
+                range: 1...120,
+                step: 1
+            ) { appState.settings.commandRingInterval = Double($0) }
             Picker("settings.rings.oddRow.title", selection: $appState.settings.ringOddRow) {
                 Text("settings.rings.oddAlign.title").tag(RingOddRow.align)
                 Text("settings.rings.oddStagger.title").tag(RingOddRow.stagger)
@@ -3122,6 +3137,9 @@ struct SettingsView: View {
                     appState.bluetoothScanWanted = true
                     Task { await appState.refreshBluetoothNow() }
                 }
+        }
+        .sheet(isPresented: $showingCommandRing) {
+            CommandRingSheet(appState: appState)
         }
 
         Section {
@@ -3386,6 +3404,9 @@ struct SettingsView: View {
     }
 
     private func ringShownRow(_ item: RingItem, rowIndex: Int) -> some View {
+        let parts = bluetoothParts(item)
+        let splitColors = parts.count > 1
+        return VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal")
                 .font(.body)
@@ -3415,7 +3436,10 @@ struct SettingsView: View {
             } else if let slot = item.slot, let segment = RingColorSegment(rawValue: slot.rawValue) {
                 ringColorPicker(segment)
             }
-            if item.slot == nil {
+            if item.address != nil, item.commandID == nil, let address = item.address, let ringID = item.ringID {
+                if !splitColors {
+                    bluetoothColorControls(address: address, ringID: ringID)
+                }
                 Button("settings.rings.bluetooth.options") {
                     ringOptionsItemID = item.id
                 }
@@ -3429,6 +3453,13 @@ struct SettingsView: View {
             }
             ringMoveMenu(item, rowIndex: rowIndex)
         }
+        if splitColors, let address = item.address, let ringID = item.ringID {
+            HStack(spacing: 8) {
+                Spacer(minLength: 8)
+                bluetoothColorControls(address: address, ringID: ringID)
+            }
+        }
+        }
         .contentShape(Rectangle())
         .onDrop(of: [.plainText], delegate: RingItemDropDelegate(
             itemID: item.id,
@@ -3437,10 +3468,21 @@ struct SettingsView: View {
         ))
     }
 
+    private func bluetoothParts(_ item: RingItem) -> [BluetoothBatteryPart] {
+        guard let address = item.address, let ringID = item.ringID else { return [] }
+        return appState.settings.bluetoothRingDevices
+            .first { $0.address == address }?
+            .rings.first { $0.id == ringID }?
+            .parts ?? []
+    }
+
     private func ringItemIcon(_ item: RingItem) -> some View {
         let glyph: GlyphSlot = {
             if let slot = item.slot {
                 return slot == .speedPair ? .system("arrow.up.arrow.down") : appState.settings.ringIcons.slot(for: slot)
+            }
+            if item.commandID != nil {
+                return .system("terminal")
             }
             let device = appState.settings.bluetoothRingDevices.first { $0.address == item.address }
             let ring = device?.rings.first { $0.id == item.ringID }
@@ -3454,6 +3496,9 @@ struct SettingsView: View {
 
     private func ringItemCaption(_ item: RingItem) -> String? {
         let language = appState.settings.language
+        if item.commandID != nil {
+            return appState.settings.commandRings.first { $0.id == item.commandID }?.command
+        }
         if item.slot == nil {
             return Localization.string("settings.rings.bluetooth.caption", language: language)
         }
@@ -3496,6 +3541,63 @@ struct SettingsView: View {
         .help(Localization.string("settings.rings.color.pick", language: appState.settings.language))
     }
 
+    @ViewBuilder
+    private func bluetoothColorControls(address: String, ringID: UUID) -> some View {
+        let parts = appState.settings.bluetoothRingDevices
+            .first { $0.address == address }?
+            .rings.first { $0.id == ringID }?
+            .parts ?? []
+        if parts.count > 1 {
+            ForEach(parts) { part in
+                bluetoothColorPicker(address: address, ringID: ringID, part: part)
+            }
+        } else {
+            bluetoothColorPicker(address: address, ringID: ringID, part: nil)
+        }
+    }
+
+    private func bluetoothColorPicker(address: String, ringID: UUID, part: BluetoothBatteryPart?) -> some View {
+        let tint = appState.settings.ringTint
+        let colors = tint.colors
+        let ring = appState.settings.bluetoothRingDevices
+            .first { $0.address == address }?
+            .rings.first { $0.id == ringID }
+        let stored = part.flatMap { ring?.partColorIDs[$0] } ?? ring?.colorID
+        let batteryID = tint.assignments[.battery] ?? colors.first?.id
+        let current = stored.flatMap { id in colors.contains { $0.id == id } ? id : nil } ?? batteryID
+        let currentScheme = colors.first { $0.id == current }?.scheme
+        return HStack(spacing: 4) {
+            if let part {
+                Text(LocalizedStringKey(part.shortLocalizationKey))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            if let currentScheme {
+                TintRampBar(bands: currentScheme.bands, cornerRadius: 2)
+                    .frame(width: 18, height: 8)
+            }
+            Picker("settings.rings.color.pick", selection: Binding(
+                get: { current ?? UUID() },
+                set: { id in
+                    if let part {
+                        appState.settings.assignBluetoothPartColor(address: address, ringID: ringID, part: part, colorID: id)
+                    } else {
+                        appState.settings.assignBluetoothRingColor(address: address, ringID: ringID, colorID: id)
+                    }
+                }
+            )) {
+                ForEach(Array(colors.enumerated()), id: \.element.id) { index, item in
+                    Text(ringColorTitle(index)).tag(item.id)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .controlSize(.small)
+            .fixedSize()
+        }
+        .help(Localization.string("settings.rings.color.pick", language: appState.settings.language))
+    }
+
     private func ringMoveMenu(_ item: RingItem, rowIndex: Int) -> some View {
         let rowCount = appState.settings.ringRows.count
         return Menu {
@@ -3513,6 +3615,10 @@ struct SettingsView: View {
             if let slot = item.slot {
                 Button("settings.rings.hide") {
                     appState.settings.setRingSlot(slot, visible: false)
+                }
+            } else if let commandID = item.commandID {
+                Button("settings.rings.command.remove", role: .destructive) {
+                    appState.settings.removeCommandRing(id: commandID)
                 }
             } else if let address = item.address {
                 Button("settings.rings.bluetooth.remove", role: .destructive) {
@@ -4552,6 +4658,11 @@ struct SettingsView: View {
         let language = appState.settings.language
         if let slot = item.slot {
             return Localization.string(slot.localizationKey, language: language)
+        }
+        if let commandID = item.commandID {
+            let ring = appState.settings.commandRings.first { $0.id == commandID }
+            let name = ring?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return name.isEmpty ? Localization.string("settings.rings.command.add", language: language) : name
         }
         let device = appState.settings.bluetoothRingDevices.first { $0.address == item.address }
         let name = device?.name ?? item.address ?? ""
@@ -5617,6 +5728,116 @@ private struct BluetoothIconEdit: Equatable {
 private enum RingIconColorChoice: String, Hashable {
     case system
     case custom
+}
+
+private struct CommandRingSheet: View {
+    @Bindable var appState: AppState
+    @Environment(\.dismiss) private var dismiss
+    @State private var command = ""
+    @State private var scale: CommandRingScale = .range
+    @State private var minimum = "0"
+    @State private var maximum = "100"
+    @State private var midpoint = "50"
+    @State private var stops: [CommandRingStop] = [
+        CommandRingStop(value: 0, percent: 0),
+        CommandRingStop(value: 100, percent: 100)
+    ]
+
+    private func number(_ text: String) -> Double? {
+        Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private var canAdd: Bool {
+        guard !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        switch scale {
+        case .range:
+            guard let low = number(minimum), let high = number(maximum), low != high else { return false }
+            return true
+        case .midpoint:
+            guard let center = number(midpoint), center > 0 else { return false }
+            return true
+        case .stops:
+            return stops.count >= 2 && stops.allSatisfy { $0.percent >= 0 && $0.percent <= 100 }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("settings.rings.command.add")
+                .font(.headline)
+            TextField("", text: $command, prompt: Text("settings.rings.command.placeholder"))
+                .textFieldStyle(.roundedBorder)
+            Picker("settings.rings.command.scale", selection: $scale) {
+                Text("settings.rings.command.scale.range").tag(CommandRingScale.range)
+                Text("settings.rings.command.scale.midpoint").tag(CommandRingScale.midpoint)
+                Text("settings.rings.command.scale.stops").tag(CommandRingScale.stops)
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+            switch scale {
+            case .range:
+                HStack {
+                    TextField("settings.rings.command.minimum", text: $minimum)
+                    TextField("settings.rings.command.maximum", text: $maximum)
+                }
+                Text("settings.rings.command.scale.range.note")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            case .midpoint:
+                TextField("settings.rings.command.midpoint", text: $midpoint)
+                Text("settings.rings.command.scale.midpoint.note")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            case .stops:
+                ForEach(stops.indices, id: \.self) { index in
+                    HStack {
+                        TextField("settings.rings.command.stop.value", value: $stops[index].value, format: .number)
+                        Text("→")
+                        TextField("settings.rings.command.stop.percent", value: $stops[index].percent, format: .number)
+                        if stops.count > 2 {
+                            Button {
+                                stops.remove(at: index)
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                }
+                Button("settings.rings.command.stop.add") {
+                    let last = stops.last?.value ?? 0
+                    stops.append(CommandRingStop(value: last + 1, percent: 100))
+                }
+                .buttonStyle(.borderless)
+                Text("settings.rings.command.scale.stops.note")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                Spacer()
+                Button("settings.tint.save.cancel", role: .cancel) { dismiss() }
+                Button("settings.rings.command.create") {
+                    let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let ring = CommandRing.make(
+                        name: trimmed,
+                        command: trimmed,
+                        scale: scale,
+                        minimum: number(minimum) ?? 0,
+                        maximum: number(maximum) ?? 100,
+                        midpoint: number(midpoint) ?? 50,
+                        stops: stops
+                    )
+                    appState.settings.addCommandRing(ring)
+                    Task { await appState.refreshCommandRings() }
+                    dismiss()
+                }
+                .disabled(!canAdd)
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+    }
 }
 
 private struct BluetoothDevicePicker: View {
