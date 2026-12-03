@@ -394,6 +394,34 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertTrue(devices[0].connected)
         XCTAssertFalse(devices[1].connected)
         XCTAssertTrue(devices[1].levels.isEmpty)
+        XCTAssertEqual(devices[0].address, "AA:BB")
+    }
+
+    func testBluetoothMergeFillsMissingHeadsetPercent() {
+        let profiler = BluetoothSeenDevice(
+            address: "aa-bb-cc-dd-ee-ff",
+            name: "Momentum 4",
+            connected: true,
+            levels: [:],
+            productID: "0x1234",
+            minorType: "Headphones",
+            vendorID: "0x1377"
+        )
+        let live = BluetoothSeenDevice(
+            address: "AA:BB:CC:DD:EE:FF",
+            name: "Momentum 4",
+            connected: true,
+            levels: [.single: 40],
+            productID: nil,
+            minorType: nil,
+            vendorID: nil
+        )
+        let merged = BluetoothBatteryReader.merge(profiler: [profiler], live: [live])
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertEqual(merged[0].address, "AA:BB:CC:DD:EE:FF")
+        XCTAssertEqual(merged[0].levels[.single], 40)
+        XCTAssertEqual(merged[0].productID, "0x1234")
+        XCTAssertEqual(merged[0].minorType, "Headphones")
     }
 
     private func openEvent() -> NSAppleEventDescriptor {

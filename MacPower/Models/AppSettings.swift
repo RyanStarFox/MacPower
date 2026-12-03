@@ -629,8 +629,12 @@ final class AppSettings {
         ringRows = occupiedRows(ringRows)
     }
 
-    func addBluetoothDevice(_ seen: BluetoothSeenDevice) {
-        guard !bluetoothRingDevices.contains(where: { $0.address == seen.address }) else { return }
+    func addBluetoothDevice(_ incoming: BluetoothSeenDevice) {
+        var seen = incoming
+        seen.address = BluetoothBatteryReader.normalizeAddress(incoming.address)
+        guard !bluetoothRingDevices.contains(where: {
+            BluetoothBatteryReader.normalizeAddress($0.address) == seen.address
+        }) else { return }
         let parts = BluetoothBatteryPart.ordered(Array(seen.reportedParts))
         let multi = seen.isMulti
         let model = seen.model

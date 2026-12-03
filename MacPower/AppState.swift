@@ -127,7 +127,7 @@ final class AppState {
     /// runs only while its result is on screen: the panel is open, or the device
     /// picker is. It used to run all day for anyone with a headphone ring.
     func syncBluetoothMonitoring() {
-        let needed = bluetoothScanWanted || (isPopoverOpen && !settings.bluetoothRingDevices.isEmpty)
+        let needed = bluetoothScanWanted || isPopoverOpen
         if needed {
             guard bluetoothTask == nil else { return }
             bluetoothTask = Task { [weak self] in
@@ -148,6 +148,9 @@ final class AppState {
         }.value
         bluetoothDevices = next
         settings.refreshBluetoothNames(from: next)
+        for device in next where device.connected && !device.levels.isEmpty {
+            settings.addBluetoothDevice(device)
+        }
         onPopoverLayoutChange?()
     }
 
