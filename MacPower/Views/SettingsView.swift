@@ -1113,10 +1113,12 @@ struct SettingsView: View {
     /// Same bitmap the status item draws, including outline, tint, bolt, and beside-percent title.
     private var menuBarStatusIcon: some View {
         let appearance = NSApp.effectiveAppearance
+        let paint = appState.menuBarPaint(appearance: appearance)
         let image = MenuBarBatteryRenderer.image(
             snapshot: appState.snapshot,
             style: appState.settings.iconStyle,
-            fill: appState.menuBarFill(appearance: appearance),
+            fill: paint.fill,
+            slice: paint.slice,
             appearance: appearance,
             showChargeGlyphs: appState.settings.showChargeGlyphs
         )
@@ -2712,6 +2714,32 @@ struct SettingsView: View {
                 }
                 menuBarRampRow
             }
+            Picker("settings.icon.lowPower.header", selection: $appState.settings.menuBarLowPowerIcon) {
+                    ForEach(MenuBarLowPowerIconMode.allCases) { mode in
+                        Text(LocalizedStringKey(mode.localizationKey)).tag(mode)
+                    }
+                }
+                .pickerStyle(.radioGroup)
+                if appState.settings.menuBarLowPowerIcon == .blend {
+                    topAppStepper(
+                        "settings.icon.lowPower.share",
+                        value: appState.settings.menuBarLowPowerShare,
+                        unit: "settings.icon.lowPower.percent",
+                        range: 1...80,
+                        step: 1
+                    ) { appState.settings.menuBarLowPowerShare = $0 }
+                    Picker("settings.icon.lowPower.basis", selection: $appState.settings.menuBarLowPowerBasis) {
+                        ForEach(MenuBarLowPowerShareBasis.allCases) { basis in
+                            Text(LocalizedStringKey(basis.localizationKey)).tag(basis)
+                        }
+                    }
+                    Picker("settings.icon.lowPower.side", selection: $appState.settings.menuBarLowPowerSide) {
+                        ForEach(MenuBarLowPowerShareSide.allCases) { side in
+                            Text(LocalizedStringKey(side.localizationKey)).tag(side)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
         } header: {
             Text("settings.color.header")
         } footer: {

@@ -687,13 +687,21 @@ final class AppState {
         onLanguageChange?()
     }
 
-    func menuBarFill(appearance: NSAppearance) -> MenuBarResolvedFill {
-        settings.menuBarTint.fill(
+    func menuBarPaint(appearance: NSAppearance) -> MenuBarIconPaint {
+        settings.menuBarTint.iconPaint(
             percent: snapshot.percent,
             flowMode: snapshot.flowMode,
             appearance: appearance,
-            lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled
+            lowPowerOn: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            mode: settings.menuBarLowPowerIcon,
+            sharePercent: settings.menuBarLowPowerShare,
+            basis: settings.menuBarLowPowerBasis,
+            side: settings.menuBarLowPowerSide
         )
+    }
+
+    func menuBarFill(appearance: NSAppearance) -> MenuBarResolvedFill {
+        menuBarPaint(appearance: appearance).fill
     }
 }
 

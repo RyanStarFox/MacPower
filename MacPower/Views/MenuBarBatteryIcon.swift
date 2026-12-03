@@ -19,6 +19,7 @@ enum MenuBarBatteryRenderer {
         snapshot: PowerSnapshot,
         style: MenuBarIconStyle,
         fill: MenuBarResolvedFill,
+        slice: MenuBarChargeSlice? = nil,
         appearance: NSAppearance,
         showChargeGlyphs: Bool
     ) -> NSImage {
@@ -30,12 +31,13 @@ enum MenuBarBatteryRenderer {
                 percent: snapshot.percent / 100,
                 style: style,
                 fill: fill,
+                slice: slice,
                 neutralFill: prepared.neutralFill,
                 glyph: prepared.glyph,
                 layer: .full
             )
         }
-        image.isTemplate = fill.isTemplate
+        image.isTemplate = fill.isTemplate && slice == nil
         return image
     }
 
@@ -43,10 +45,11 @@ enum MenuBarBatteryRenderer {
         snapshot: PowerSnapshot,
         style: MenuBarIconStyle,
         fill: MenuBarResolvedFill,
+        slice: MenuBarChargeSlice? = nil,
         appearance: NSAppearance,
         showChargeGlyphs: Bool
     ) -> StatusItemContent {
-        if fill.isTemplate {
+        if fill.isTemplate, slice == nil {
             let image = image(
                 snapshot: snapshot,
                 style: style,
@@ -67,6 +70,7 @@ enum MenuBarBatteryRenderer {
                 percent: snapshot.percent / 100,
                 style: style,
                 fill: fill,
+                slice: slice,
                 neutralFill: chromeNeutral,
                 glyph: prepared.glyph,
                 layer: .chrome
@@ -81,6 +85,7 @@ enum MenuBarBatteryRenderer {
                 percent: snapshot.percent / 100,
                 style: style,
                 fill: fill,
+                slice: slice,
                 neutralFill: chromeNeutral,
                 glyph: prepared.glyph,
                 layer: .charge
@@ -312,6 +317,7 @@ enum MenuBarBatteryRenderer {
         percent: CGFloat,
         style: MenuBarIconStyle,
         fill: MenuBarResolvedFill,
+        slice: MenuBarChargeSlice?,
         neutralFill: MenuBarResolvedFill,
         glyph: MenuBarGlyph?,
         layer: Layer
@@ -323,6 +329,7 @@ enum MenuBarBatteryRenderer {
                 cap: metrics.cap,
                 percent: percent,
                 fill: fill,
+                slice: slice,
                 neutralFill: neutralFill,
                 layer: layer
             )
@@ -352,6 +359,7 @@ enum MenuBarBatteryRenderer {
             cap: metrics.cap,
             percent: percent,
             fill: fill,
+            slice: slice,
             neutralFill: neutralFill,
             bodyPath: percentInside
                 ? NSBezierPath(roundedRect: body, xRadius: 4.04, yRadius: 4.04)
@@ -410,6 +418,7 @@ enum MenuBarBatteryRenderer {
         cap: NSRect,
         percent: CGFloat,
         fill: MenuBarResolvedFill,
+        slice: MenuBarChargeSlice?,
         neutralFill: MenuBarResolvedFill,
         bodyPath: NSBezierPath,
         backingAlpha: CGFloat,
@@ -441,7 +450,12 @@ enum MenuBarBatteryRenderer {
                 width: body.width * clamped,
                 height: body.height
             )).addClip()
-            paint(fill, in: body)
+            paintLevelAndSlice(
+                fill: fill,
+                slice: slice,
+                span: body,
+                charged: NSRect(x: body.minX, y: body.minY, width: body.width * clamped, height: body.height)
+            )
             NSGraphicsContext.restoreGraphicsState()
         }
 
@@ -469,13 +483,17 @@ enum MenuBarBatteryRenderer {
         cap: NSRect,
         percent: CGFloat,
         fill: MenuBarResolvedFill,
+        slice: MenuBarChargeSlice?,
         neutralFill: MenuBarResolvedFill,
         layer: Layer
     ) {
         if layer != .chrome, percent > 0 {
             NSGraphicsContext.saveGraphicsState()
+            let charged = body.insetBy(dx: 2, dy: 2)
+            var strip = charged
+            strip.size.width *= min(1, max(0, percent))
             outlinedChargePath(body: body, percent: percent).addClip()
-            paint(fill, in: body.insetBy(dx: 2, dy: 2))
+            paintLevelAndSlice(fill: fill, slice: slice, span: charged, charged: strip)
             NSGraphicsContext.restoreGraphicsState()
         }
         if layer != .charge {
@@ -496,6 +514,50 @@ enum MenuBarBatteryRenderer {
         context.clip()
         context.setAlpha(0.5)
         paint(fill, in: body)
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    /// Yellow takes one side. The colors that used to span the whole charge are squeezed into what remains.
+    private static func paintLevelAndSlice(
+        fill: MenuBarResolvedFill,
+        slice: MenuBarChargeSlice?,
+        span: NSRect,
+        charged: NSRect
+    ) {
+        guard let slice, slice.fraction > 0, charged.width > 0 else {
+            paint(fill, in: span)
+            return
+        }
+        let stripWidth = min(charged.width, charged.width * min(1, slice.fraction))
+        let strip = NSRect(
+            x: slice.fromLeft ? charged.minX : charged.maxX - stripWidth,
+            y: charged.minY,
+            width: stripWidth,
+            height: charged.height
+        )
+        let remainderWidth = charged.width - stripWidth
+        if !fill.isTemplate, remainderWidth > 0.5, span.width > 0 {
+            let remainder = NSRect(
+                x: slice.fromLeft ? strip.maxX : charged.minX,
+                y: charged.minY,
+                width: remainderWidth,
+                height: charged.height
+            )
+            let chargeFraction = min(1, charged.width / span.width)
+            let end = MenuBarTintMix.lerp(fill.left, fill.right, t: chargeFraction)
+            NSGraphicsContext.saveGraphicsState()
+            NSBezierPath(rect: remainder).addClip()
+            if samePaint(MenuBarResolvedFill(left: fill.left, right: end, isTemplate: false)) {
+                fill.left.setFill()
+                remainder.fill()
+            } else {
+                NSGradient(starting: fill.left, ending: end)?.draw(in: remainder, angle: 0)
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        NSGraphicsContext.saveGraphicsState()
+        NSBezierPath(rect: strip).addClip()
+        paint(slice.fill, in: strip)
         NSGraphicsContext.restoreGraphicsState()
     }
 

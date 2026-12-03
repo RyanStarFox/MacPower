@@ -17523,6 +17523,198 @@
         "ru": { "stringUnit": { "state": "translated", "value": "При подключении к сети значок остаётся цвета строки меню по умолчанию." } }
       }
     },
+    "settings.icon.lowPower.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "低电量模式" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "低電量模式" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } }
+      }
+    },
+    "settings.icon.lowPower.level": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "仅电量变化颜色" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "僅電量變化顏色" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Level colors only" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Level colors only" } }
+      }
+    },
+    "settings.icon.lowPower.color": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开时整段用低电量黄" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "打開時整段用低電量黃" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Low-power yellow while on" } }
+      }
+    },
+    "settings.icon.lowPower.blend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开时融合" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "打開時融合" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Blend while on" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Blend while on" } }
+      }
+    },
+    "settings.icon.lowPower.share": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "融合宽度" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "融合寬度" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Blend width" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Blend width" } }
+      }
+    },
+    "settings.icon.lowPower.percent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "%" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%" } },
+        "de": { "stringUnit": { "state": "translated", "value": "%" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "%" } },
+        "it": { "stringUnit": { "state": "translated", "value": "%" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%" } }
+      }
+    },
+    "settings.icon.lowPower.basis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这个宽度是" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這個寬度是" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Width is" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Width is" } }
+      }
+    },
+    "settings.icon.lowPower.basis.charge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已有电量的一部分" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已有電量的一部分" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "de": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "es": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "it": { "stringUnit": { "state": "translated", "value": "A share of the charge" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "A share of the charge" } }
+      }
+    },
+    "settings.icon.lowPower.basis.fixed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "整颗电池的固定一段" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "整顆電池的固定一段" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "de": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "es": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "it": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "A fixed share of the battery" } }
+      }
+    },
+    "settings.icon.lowPower.side": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "染在哪一侧" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "染在哪一側" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Side" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Side" } }
+      }
+    },
+    "settings.icon.lowPower.side.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "左侧" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "左側" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Left" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Left" } }
+      }
+    },
+    "settings.icon.lowPower.side.right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "右侧" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "右側" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Right" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Right" } }
+      }
+    },
     "settings.icon.tint.offNote": {
       "extractionState": "manual",
       "localizations": {
