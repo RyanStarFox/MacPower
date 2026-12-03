@@ -176,6 +176,9 @@ final class AppSettings {
         static let lowPowerStrategy = "lowPowerStrategy"
         static let lowPowerButtonLayout = "lowPowerButtonLayout"
         static let lowPowerButtonVisibility = "lowPowerButtonVisibility"
+        static let lowPowerButtonColor = "lowPowerButtonColor"
+        static let lowPowerButtonTintExtent = "lowPowerButtonTintExtent"
+        static let lowPowerButtonCustomColor = "lowPowerButtonCustomColor"
         static let showLocalIP = "showLocalIP"
         static let showBatteryCycle = "showBatteryCycle"
         static let batteryCapacityStyle = "batteryCapacityStyle"
@@ -965,6 +968,24 @@ final class AppSettings {
         didSet { store.set(lowPowerButtonVisibility.rawValue, forKey: Keys.lowPowerButtonVisibility) }
     }
 
+    /// Blue, the system low-power yellow, or a picked color, while the mode is on.
+    var lowPowerButtonColor: LowPowerButtonColor {
+        didSet { store.set(lowPowerButtonColor.rawValue, forKey: Keys.lowPowerButtonColor) }
+    }
+
+    /// Icon circle only, or the whole button with a pale surround.
+    var lowPowerButtonTintExtent: LowPowerButtonTintExtent {
+        didSet { store.set(lowPowerButtonTintExtent.rawValue, forKey: Keys.lowPowerButtonTintExtent) }
+    }
+
+    var lowPowerButtonCustomColor: RingIconRGB {
+        didSet {
+            if let data = try? JSONEncoder().encode(lowPowerButtonCustomColor) {
+                store.set(data, forKey: Keys.lowPowerButtonCustomColor)
+            }
+        }
+    }
+
     var showLocalIP: Bool {
         didSet {
             commitPopoverVisibility(.localIP, key: Keys.showLocalIP) {
@@ -1553,6 +1574,22 @@ final class AppSettings {
         lowPowerButtonVisibility = LowPowerButtonVisibility.resolved(
             stored: defaults.string(forKey: Keys.lowPowerButtonVisibility)
         )
+        lowPowerButtonColor = LowPowerButtonColor.resolved(
+            stored: defaults.string(forKey: Keys.lowPowerButtonColor)
+        )
+        lowPowerButtonTintExtent = LowPowerButtonTintExtent.resolved(
+            stored: defaults.string(forKey: Keys.lowPowerButtonTintExtent)
+        )
+        if let data = defaults.data(forKey: Keys.lowPowerButtonCustomColor),
+           let stored = try? JSONDecoder().decode(RingIconRGB.self, from: data) {
+            lowPowerButtonCustomColor = stored
+        } else {
+            lowPowerButtonCustomColor = RingIconRGB(
+                red: MenuBarTintSwatch.lowBatteryYellowRed,
+                green: MenuBarTintSwatch.lowBatteryYellowGreen,
+                blue: MenuBarTintSwatch.lowBatteryYellowBlue
+            )
+        }
 
         if defaults.object(forKey: Keys.showLocalIP) == nil {
             showLocalIP = true

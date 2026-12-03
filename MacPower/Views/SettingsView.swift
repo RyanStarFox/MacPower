@@ -1526,6 +1526,8 @@ struct SettingsView: View {
             title: lowTitle,
             systemImage: "battery.25percent",
             iconActive: appState.lowPowerNow == true,
+            activeTint: appState.settings.lowPowerButtonColor.tint(custom: appState.settings.lowPowerButtonCustomColor),
+            tintExtent: appState.settings.lowPowerButtonTintExtent,
             lineLimit: LowPowerButtonRowLayout.lowPowerLines,
             fillsHeight: sideBySide
         )
@@ -2321,6 +2323,67 @@ struct SettingsView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
+        Section {
+            Picker("settings.lowPower.color.header", selection: $appState.settings.lowPowerButtonColor) {
+                ForEach(LowPowerButtonColor.allCases) { color in
+                    Text(LocalizedStringKey(color.localizationKey)).tag(color)
+                }
+            }
+            .pickerStyle(.radioGroup)
+            if appState.settings.lowPowerButtonColor == .custom {
+                ColorPicker(
+                    "settings.lowPower.color.custom",
+                    selection: Binding(
+                        get: { appState.settings.lowPowerButtonCustomColor.color },
+                        set: { appState.settings.lowPowerButtonCustomColor = RingIconRGB(color: $0) }
+                    ),
+                    supportsOpacity: false
+                )
+            }
+        } header: {
+            Text("settings.lowPower.color.header")
+        } footer: {
+            Text("settings.lowPower.color.note")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        Section {
+            HStack(spacing: 10) {
+                ForEach(LowPowerButtonTintExtent.allCases) { extent in
+                    SettingsChoiceCard(
+                        title: LocalizedStringKey(extent.localizationKey),
+                        selected: appState.settings.lowPowerButtonTintExtent == extent,
+                        action: { appState.settings.lowPowerButtonTintExtent = extent }
+                    ) {
+                        lowPowerExtentThumbnail(extent)
+                    }
+                }
+            }
+        } header: {
+            Text("settings.lowPower.extent.header")
+        } footer: {
+            Text("settings.lowPower.extent.note")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func lowPowerExtentThumbnail(_ extent: LowPowerButtonTintExtent) -> some View {
+        let tint = appState.settings.lowPowerButtonColor.tint(custom: appState.settings.lowPowerButtonCustomColor)
+        return HStack(spacing: 6) {
+            Circle()
+                .fill(tint)
+                .frame(width: 14, height: 14)
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(Color.primary.opacity(0.15))
+                .frame(width: 28, height: 8)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, minHeight: 28)
+        .background(
+            tint.opacity(extent == .button ? 0.22 : 0),
+            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+        )
     }
 
     /// The panel's buttons as each choice would show them, with the current strategy's name.

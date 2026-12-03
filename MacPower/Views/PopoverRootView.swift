@@ -226,6 +226,8 @@ struct PopoverRootView: View {
                     panelWidth: panelWidth,
                     layout: appState.settings.lowPowerButtonLayout,
                     visibility: appState.settings.lowPowerButtonVisibility,
+                    activeTint: appState.settings.lowPowerButtonColor.tint(custom: appState.settings.lowPowerButtonCustomColor),
+                    tintExtent: appState.settings.lowPowerButtonTintExtent,
                     onStrategy: { appState.setLowPowerStrategy($0) },
                     onToggleNow: { appState.toggleLowPowerNow() },
                     showsSettingsButton: showsHeaderSettings(on: .lowPower),
