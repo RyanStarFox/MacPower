@@ -424,6 +424,12 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertEqual(merged[0].minorType, "Headphones")
     }
 
+    func testCommandRingReadsTheFirstNumber() {
+        XCTAssertEqual(CommandRingRunner.firstNumber(in: "load 42%\n"), 42)
+        XCTAssertEqual(CommandRingRunner.firstNumber(in: "temp: -3.5 C"), -3.5)
+        XCTAssertNil(CommandRingRunner.firstNumber(in: "no digits"))
+    }
+
     private func openEvent() -> NSAppleEventDescriptor {
         NSAppleEventDescriptor(
             eventClass: kCoreEventClass,

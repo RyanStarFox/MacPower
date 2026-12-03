@@ -8,11 +8,35 @@ struct RingItemCell: View {
     var item: RingItem
 
     var body: some View {
-        if let slot = item.slot {
+        if let commandID = item.commandID {
+            commandRing(commandID)
+        } else if let slot = item.slot {
             ringCell(slot)
         } else {
             bluetoothRing(item)
         }
+    }
+
+    @ViewBuilder
+    private func commandRing(_ id: UUID) -> some View {
+        let ring = appState.settings.commandRings.first { $0.id == id }
+        let value = appState.commandReadings[id]
+        let percent = value.map { ring?.percent(for: $0) ?? 0 } ?? 0
+        let colors = appState.settings.ringTint.scheme(for: .battery).colors(percent: percent)
+        let caption: String = {
+            guard let value else { return "—" }
+            if value.rounded() == value { return String(Int(value)) }
+            return String(format: "%.1f", value)
+        }()
+        let name = ring?.name ?? ""
+        StatusRingView(
+            percent: percent,
+            fillLeft: colors.left,
+            fillRight: colors.right,
+            caption: caption,
+            accessibilityName: name.isEmpty ? caption : "\(name) \(caption)",
+            glyph: .system("terminal")
+        )
     }
 
     @ViewBuilder
@@ -30,15 +54,17 @@ struct RingItemCell: View {
             let name = device?.name ?? item.address ?? ""
             let captions = bluetoothCaptions(face: face, language: language)
             let title = ([name] + captions).joined(separator: " ")
-            let scheme = appState.settings.ringTint.scheme(for: .battery)
+            let tint = appState.settings.ringTint
             if face.parts.count == 2, let left = face.parts.first, let right = face.parts.last {
                 let leftPercent = Double(face.levels[left] ?? 0)
                 let rightPercent = Double(face.levels[right] ?? 0)
+                let leftScheme = tint.scheme(colorID: ring.partColorIDs[left] ?? ring.colorID)
+                let rightScheme = tint.scheme(colorID: ring.partColorIDs[right] ?? ring.colorID)
                 PairRingView(
                     leftProgress: face.isPlaceholder ? 0 : leftPercent / 100,
                     rightProgress: face.isPlaceholder ? 0 : rightPercent / 100,
-                    leftColor: ring.sideColors[left]?.color ?? scheme.colors(percent: leftPercent).left,
-                    rightColor: ring.sideColors[right]?.color ?? scheme.colors(percent: rightPercent).left,
+                    leftColor: ring.sideColors[left]?.color ?? leftScheme.colors(percent: leftPercent).left,
+                    rightColor: ring.sideColors[right]?.color ?? rightScheme.colors(percent: rightPercent).left,
                     leftGlyph: ring.shownGlyph(model: model, part: left),
                     rightGlyph: ring.shownGlyph(model: model, part: right),
                     leftCaption: bluetoothCaption(part: left, face: face, language: language),
@@ -48,7 +74,7 @@ struct RingItemCell: View {
             } else if face.parts.count <= 1 {
                 let percent = face.parts.first.flatMap { face.levels[$0] }
                 let shown = Double(percent ?? 0)
-                let colors = scheme.colors(percent: shown)
+                let colors = tint.scheme(colorID: ring.colorID).colors(percent: shown)
                 StatusRingView(
                     percent: shown,
                     fillLeft: colors.left,
@@ -60,7 +86,7 @@ struct RingItemCell: View {
                 )
             } else {
                 MeterRingView(
-                    segments: meterSegments(face: face, scheme: scheme),
+                    segments: meterSegments(face: face, ring: ring),
                     glyph: ring.shownGlyph(model: model, parts: ring.parts),
                     glyphTint: ring.iconColor?.color,
                     accessibilityValue: title
@@ -70,7 +96,7 @@ struct RingItemCell: View {
     }
 
     /// Index 0 is 60° (right ear), 1 is 180° (case), 2 is 300° (left ear).
-    private func meterSegments(face: BluetoothRingFace, scheme: ValueTintScheme) -> [MeterRingView.MeterSegment] {
+    private func meterSegments(face: BluetoothRingFace, ring: BluetoothDisplayRing) -> [MeterRingView.MeterSegment] {
         let language = appState.settings.language
         var placed: [BluetoothBatteryPart?] = [nil, nil, nil]
         var rest: [BluetoothBatteryPart] = []
@@ -90,9 +116,10 @@ struct RingItemCell: View {
         return placed.compactMap { part in
             guard let part else { return nil }
             let percent = Double(face.levels[part] ?? 0)
+            let scheme = appState.settings.ringTint.scheme(colorID: ring.partColorIDs[part] ?? ring.colorID)
             return MeterRingView.MeterSegment(
                 progress: face.isPlaceholder ? 0 : percent / 100,
-                color: scheme.colors(percent: percent).left,
+                color: ring.sideColors[part]?.color ?? scheme.colors(percent: percent).left,
                 caption: bluetoothCaption(part: part, face: face, language: language)
             )
         }

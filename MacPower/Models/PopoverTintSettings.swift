@@ -526,6 +526,14 @@ struct RingTintSettings: Codable, Equatable, Sendable {
         scheme(forSegment: RingColorSegment(kind))
     }
 
+    /// A chosen ring color, or the battery color when the id is missing.
+    func scheme(colorID: UUID?) -> ValueTintScheme {
+        if let colorID, let color = colors.first(where: { $0.id == colorID }) {
+            return color.scheme
+        }
+        return scheme(for: .battery)
+    }
+
     func scheme(forSegment segment: RingColorSegment) -> ValueTintScheme {
         if let id = assignments[segment], let color = colors.first(where: { $0.id == id }) {
             return color.scheme

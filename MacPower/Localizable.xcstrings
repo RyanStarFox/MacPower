@@ -19134,6 +19134,342 @@
         "it": { "stringUnit": { "state": "translated", "value": "Cambia icona di %@" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Изменить значок: %@" } }
       }
+    },
+    "settings.rings.command.interval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "更新间隔" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "更新間隔" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Update interval" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Update interval" } }
+      }
+    },
+    "settings.rings.command.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Add Custom Ring…" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "添加自定义圆环…" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新增自訂圓環…" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Add Command Ring…" } }
+      }
+    },
+    "settings.rings.command.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "名称" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "名稱" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Name" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Name" } }
+      }
+    },
+    "settings.rings.command.script": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "命令" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "指令" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Command" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Command" } }
+      }
+    },
+    "settings.rings.command.maximum": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "满格数值" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "滿格數值" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Full at" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Full at" } }
+      }
+    },
+    "settings.rings.command.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "命令需要输出一个数字。数字达到「满格数值」时圆环填满。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "指令需要輸出一個數字。數字達到「滿格數值」時圓環填滿。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "de": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "es": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "it": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "The command should print a number. The ring fills when that number reaches Full at." } }
+      }
+    },
+    "settings.rings.command.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Remove Custom Ring" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "移除自定义圆环" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "移除自訂圓環" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Remove Command Ring" } }
+      }
+    },
+    "settings.rings.command.create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "添加" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "新增" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Add" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Add" } }
+      }
+    },
+    "settings.rings.command.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请输入一句仅输出一个数字的指令" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "請輸入一句僅輸出一個數字的指令" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Enter a command that prints one number" } }
+      }
+    },
+    "settings.rings.command.scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "刻度" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "刻度" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Scale" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Scale" } }
+      }
+    },
+    "settings.rings.command.scale.range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "有范围" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "有範圍" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Range" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Range" } }
+      }
+    },
+    "settings.rings.command.scale.range.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "最小值是空环，最大值是满环，中间按比例映射到 0–100%。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "最小值是空環，最大值是滿環，中間按比例對應到 0–100%。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "de": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "es": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "it": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "The minimum fills nothing and the maximum fills the ring." } }
+      }
+    },
+    "settings.rings.command.scale.midpoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "一个端点" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "一個端點" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "de": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "es": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "it": { "stringUnit": { "state": "translated", "value": "One midpoint" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "One midpoint" } }
+      }
+    },
+    "settings.rings.command.scale.midpoint.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这个数字走到半圈，和上传、下载速度一样。0 是空环，更大的数逐渐接近满环。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這個數字走到半圈，和上傳、下載速度一樣。0 是空環，更大的數逐漸接近滿環。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "de": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "es": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "it": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "This number fills half the ring, like upload and download speed. Zero stays empty and larger numbers approach full." } }
+      }
+    },
+    "settings.rings.command.scale.stops": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义映射" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "自訂對應" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Custom map" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Custom map" } }
+      }
+    },
+    "settings.rings.command.scale.stops.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "每一行把输出的数字对应到一个百分比。两行之间按比例补上。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "每一行把輸出的數字對應到一個百分比。兩行之間按比例補上。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Each row maps a printed number to a percent. Values between rows are filled in." } }
+      }
+    },
+    "settings.rings.command.minimum": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "最小值" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "最小值" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Minimum" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Minimum" } }
+      }
+    },
+    "settings.rings.command.midpoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "走到半圈的数字" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "走到半圈的數字" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Number at half a ring" } }
+      }
+    },
+    "settings.rings.command.stop.value": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "数字" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "數字" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Number" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Number" } }
+      }
+    },
+    "settings.rings.command.stop.percent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "百分比" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "百分比" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Percent" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Percent" } }
+      }
+    },
+    "settings.rings.command.stop.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "再加一行" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "再加一行" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Add a row" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Add a row" } }
+      }
     }
   },
   "version": "1.0"
