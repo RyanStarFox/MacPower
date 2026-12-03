@@ -629,6 +629,7 @@ final class AppState {
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
+        window.title = ""
         window.titlebarSeparatorStyle = .none
         let toolbar = NSToolbar(identifier: "MacPowerSettings")
         toolbar.allowsUserCustomization = false
@@ -636,7 +637,6 @@ final class AppState {
         window.toolbar = toolbar
         window.toolbarStyle = .unified
         window.backgroundColor = .windowBackgroundColor
-        window.title = Localization.string("settings.title", language: settings.language)
         window.isReleasedWhenClosed = false
 
         // Sequoia lays out hosting controllers lazily. Give the view a real size
@@ -683,7 +683,7 @@ final class AppState {
     }
 
     func refreshLocalizedChrome() {
-        settingsWindow?.title = Localization.string("settings.title", language: settings.language)
+        settingsWindow?.title = ""
         onLanguageChange?()
     }
 
