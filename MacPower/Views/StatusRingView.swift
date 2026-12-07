@@ -26,8 +26,12 @@ struct StatusRingView: View {
     private var lineWidth: CGFloat { Self.lineWidth }
 
     /// Match caption ink; hierarchical SF battery fills go white on glass.
+    static func systemGlyphInk(colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? Color(white: 0.92) : Color(white: 0.14)
+    }
+
     private var glyphInk: Color {
-        glyphTint ?? (colorScheme == .dark ? Color(white: 0.92) : Color(white: 0.14))
+        glyphTint ?? Self.systemGlyphInk(colorScheme: colorScheme)
     }
 
     var body: some View {
@@ -241,6 +245,7 @@ struct PairRingView: View {
     var rightCaption: String
     var accessibilityValue: String
     var chargeMarks: [RingChargeMark] = []
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.readmeGalleryCapture) private var readmeGalleryCapture
     @State private var animateProgress = false
 
@@ -260,7 +265,7 @@ struct PairRingView: View {
                         systemPointSize: 13,
                         assetSide: 15,
                         prefersMonochrome: true,
-                        ink: leftColor
+                        ink: StatusRingView.systemGlyphInk(colorScheme: colorScheme)
                     )
                     .frame(maxWidth: .infinity)
                     GlyphSlotView(
@@ -268,7 +273,7 @@ struct PairRingView: View {
                         systemPointSize: 13,
                         assetSide: 15,
                         prefersMonochrome: true,
-                        ink: rightColor
+                        ink: StatusRingView.systemGlyphInk(colorScheme: colorScheme)
                     )
                     .frame(maxWidth: .infinity)
                 }
@@ -408,7 +413,7 @@ struct MeterRingView: View {
     private let centers = [60.0, 180.0, 300.0]
 
     private var glyphInk: Color {
-        glyphTint ?? (colorScheme == .dark ? Color(white: 0.92) : Color(white: 0.14))
+        glyphTint ?? StatusRingView.systemGlyphInk(colorScheme: colorScheme)
     }
 
     var body: some View {
@@ -651,7 +656,7 @@ enum RingChargeBadgePaint {
     static func color(mode: RingChargeBadgeMode, left: Color, right: Color, samplePercent: Int) -> Color {
         switch mode {
         case .systemWhite:
-            return .white
+            return Color(nsColor: .white)
         case .ringColor:
             let t = Double(min(100, max(0, samplePercent))) / 100
             return mix(left, right, t: t)
