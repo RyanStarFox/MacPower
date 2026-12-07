@@ -30,8 +30,9 @@ struct GlyphSlotView: View {
                     Image(nsImage: image)
                         .resizable()
                         .interpolation(.high)
-                        .renderingMode(.original)
+                        .renderingMode(ink == nil ? .original : .template)
                         .scaledToFit()
+                        .foregroundStyle(tint)
                         .frame(width: drawSide, height: drawSide)
                 } else if prefersMonochrome, ink != nil,
                    let image = Self.rasterizedSystemSymbol(
