@@ -759,6 +759,7 @@ struct SettingsView: View {
     @State private var ringTintOrigin: PopoverTintPreset?
     @State private var ringEditingBandID: UUID?
     @State private var ringOptionsItemID: String?
+    @State private var ringChargeBadgeItemID: String?
     @State private var showingBluetoothDevices = false
     @State private var showingCommandRing = false
     @State private var showingAuthorSupport = false
@@ -3588,6 +3589,15 @@ struct SettingsView: View {
             } else if let slot = item.slot, let segment = RingColorSegment(rawValue: slot.rawValue) {
                 ringColorPicker(segment)
             }
+            if item.slot == .battery {
+                chargeBadgeButton(itemID: item.id, editors: {
+                    chargeBadgeEditor(
+                        key: AppSettings.chargeBadgeKey(slot: .battery),
+                        gradient: batteryChargeBadgeIsGradient,
+                        partTitle: nil
+                    )
+                })
+            }
             if item.address != nil, item.commandID == nil, let address = item.address, let ringID = item.ringID {
                 if !splitColors {
                     bluetoothColorControls(address: address, ringID: ringID)
@@ -3618,6 +3628,56 @@ struct SettingsView: View {
             drag: ringItemDrag,
             move: { id, target in appState.settings.moveRingItem(id: id, to: target) }
         ))
+    }
+
+    private var batteryChargeBadgeIsGradient: Bool {
+        let colors = appState.settings.ringTint.scheme(for: .battery).colors(percent: appState.snapshot.percent)
+        return RingChargeBadgePaint.isGradient(left: colors.left, right: colors.right)
+    }
+
+    /// A combined left/right/case ring paints each part as one color, so there is no gradient to sample.
+    private func bluetoothChargeBadgeIsGradient(
+        device: BluetoothRingDevice,
+        ring: BluetoothDisplayRing,
+        part: BluetoothBatteryPart
+    ) -> Bool {
+        guard ring.parts.count <= 1 else { return false }
+        let level = Double(appState.bluetoothDevices.first { $0.address == device.address }?.levels[part] ?? 0)
+        let colors = appState.settings.ringTint.scheme(colorID: ring.partColorIDs[part] ?? ring.colorID).colors(percent: level)
+        return RingChargeBadgePaint.isGradient(left: colors.left, right: colors.right)
+    }
+
+    private func chargeBadgeEditor(key: String, gradient: Bool, partTitle: String?) -> some View {
+        RingChargeBadgeEditor(
+            style: Binding(
+                get: { appState.settings.chargeBadgeStyle(key: key) },
+                set: { appState.settings.setChargeBadgeStyle($0, key: key) }
+            ),
+            gradient: gradient,
+            partTitle: partTitle,
+            language: appState.settings.language
+        )
+    }
+
+    private func chargeBadgeButton<Editors: View>(itemID: String, @ViewBuilder editors: @escaping () -> Editors) -> some View {
+        Button("settings.rings.chargeBadge") {
+            ringChargeBadgeItemID = itemID
+        }
+        .popover(isPresented: Binding(
+            get: { ringChargeBadgeItemID == itemID },
+            set: { if !$0, ringChargeBadgeItemID == itemID { ringChargeBadgeItemID = nil } }
+        ), arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 8) {
+                editors()
+                Text("settings.rings.chargeBadge.note")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(width: 260)
+            .environment(\.locale, appState.settings.resolvedLocale)
+        }
     }
 
     private func bluetoothParts(_ item: RingItem) -> [BluetoothBatteryPart] {
@@ -3847,6 +3907,20 @@ struct SettingsView: View {
                 Text(device.name)
                     .font(.system(size: 13, weight: .semibold))
                 bluetoothRingEditor(device: device, ring: ring, index: index, catalog: catalog)
+                Divider()
+                ForEach(ring.parts) { part in
+                    chargeBadgeEditor(
+                        key: AppSettings.chargeBadgeKey(address: device.address, ringID: ring.id, part: part),
+                        gradient: bluetoothChargeBadgeIsGradient(device: device, ring: ring, part: part),
+                        partTitle: ring.parts.count > 1
+                            ? Localization.string(part.localizationKey, language: appState.settings.language)
+                            : nil
+                    )
+                }
+                Text("settings.rings.chargeBadge.note")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if device.rings.count < 3, device.multi {
                     Button("settings.rings.bluetooth.addRing") {
                         appState.settings.addBluetoothDisplayRing(address: device.address)
@@ -5756,6 +5830,41 @@ private final class RingDragState {
 
 private final class RingItemDragState {
     var itemID: String?
+}
+
+private struct RingChargeBadgeEditor: View {
+    @Binding var style: RingChargeBadgeStyle
+    var gradient: Bool
+    var partTitle: String?
+    var language: AppLanguage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let partTitle {
+                Text(partTitle)
+                    .font(.subheadline.weight(.semibold))
+            }
+            Toggle("settings.rings.chargeBadge", isOn: $style.enabled)
+            if style.enabled {
+                Picker("settings.rings.chargeBadge.color", selection: $style.mode) {
+                    ForEach(RingChargeBadgeMode.allCases) { mode in
+                        Text(LocalizedStringKey(mode.localizationKey)).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                if gradient, style.mode == .ringColor {
+                    Stepper(value: $style.samplePercent, in: 0...100, step: 1) {
+                        Text(verbatim: Localization.string(
+                            "settings.rings.chargeBadge.percent %lld",
+                            language: language,
+                            style.samplePercent
+                        ))
+                    }
+                }
+            }
+        }
+    }
 }
 
 private struct RingItemDropDelegate: DropDelegate {

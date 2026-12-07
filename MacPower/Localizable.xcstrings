@@ -19791,6 +19791,118 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Percent" } }
       }
     },
+    "settings.rings.chargeBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "充电标志" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "充電標誌" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Charging badge" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Charging badge" } }
+      }
+    },
+    "settings.rings.chargeBadge.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这个电池正在充电时，显示在圆环顶部。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這個電池正在充電時，顯示在圓環頂部。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } }
+      }
+    },
+    "settings.rings.chargeBadge.white": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统白" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統白" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "de": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "es": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "it": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "System white" } }
+      }
+    },
+    "settings.rings.chargeBadge.ringColor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "圆环颜色" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "圓環顏色" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Ring color" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ring color" } }
+      }
+    },
+    "settings.rings.chargeBadge.color": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "标志颜色" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "標誌顏色" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Badge color" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Badge color" } }
+      }
+    },
+    "settings.rings.chargeBadge.percent %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "圆环 %lld%% 处的颜色" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "圓環 %lld%% 處的顏色" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Color at %lld%% along the ring" } }
+      }
+    },
+    "ring.charging": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在充电" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "正在充電" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Charging" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Charging" } }
+      }
+    },
     "settings.rings.command.stop.add": {
       "extractionState": "manual",
       "localizations": {

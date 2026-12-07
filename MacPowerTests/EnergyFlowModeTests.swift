@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import XCTest
 @testable import MacPower
@@ -1829,5 +1830,65 @@ final class RingPlacementTests: XCTestCase {
         settings.addRingRow()
         settings.moveRingItem(id: RingItem.slot(.memoryPressure).id, toEndOfRow: 1)
         XCTAssertEqual(settings.ringRows[1].map(\.id), [RingItem.slot(.memoryPressure).id])
+    }
+}
+
+@MainActor
+final class RingChargeBadgeTests: XCTestCase {
+    private var strokeRadius: CGFloat {
+        (StatusRingView.diameter - StatusRingView.lineWidth) / 2
+    }
+
+    func testLoneBoltSitsAtTwelveOClockWithWidgetProportions() {
+        let place = RingChargeLayout.placement(slot: 0, radius: strokeRadius, alone: true)
+        XCTAssertEqual(place.x, 0, accuracy: 0.01)
+        XCTAssertEqual(place.y, -strokeRadius, accuracy: 0.01)
+
+        let size = RingChargeLayout.boltSize(alone: true)
+        let heightRatio = size.height / StatusRingView.lineWidth
+        XCTAssertGreaterThanOrEqual(heightRatio, 2.1)
+        XCTAssertLessThanOrEqual(heightRatio, 2.5)
+        XCTAssertGreaterThan(RingChargeLayout.cutoutPadding(alone: true), 1.0)
+    }
+
+    func testSeveralBoltsOnOneRingStayApart() {
+        let marks = RingChargeMark.placed([Color.white, .green, .yellow])
+        let places = marks.map {
+            RingChargeLayout.placement(slot: $0.slot, radius: strokeRadius, alone: false)
+        }
+        let boltWidth = RingChargeLayout.boltSize(alone: false).width
+        let minPitch = boltWidth + RingChargeLayout.cutoutPadding(alone: false) * 2
+        XCTAssertLessThan(places[0].x, -10)
+        XCTAssertEqual(places[1].x, 0, accuracy: 0.01)
+        XCTAssertGreaterThan(places[2].x, 10)
+        XCTAssertGreaterThan(places[1].x - places[0].x, minPitch)
+        XCTAssertGreaterThan(places[2].x - places[1].x, minPitch)
+        XCTAssertLessThan(abs(places[0].y - (-strokeRadius)), 4)
+        XCTAssertLessThan(abs(places[2].y - (-strokeRadius)), 4)
+    }
+
+    func testSystemWhitePaintsTheBoltWhite() {
+        let color = RingChargeBadgePaint.color(
+            mode: .systemWhite,
+            left: .green,
+            right: .yellow,
+            samplePercent: 40
+        )
+        let ns = NSColor(color).usingColorSpace(.sRGB)!
+        XCTAssertEqual(ns.redComponent, 1, accuracy: 0.02)
+        XCTAssertEqual(ns.greenComponent, 1, accuracy: 0.02)
+        XCTAssertEqual(ns.blueComponent, 1, accuracy: 0.02)
+    }
+
+    func testRingColorSamplesTheRequestedPoint() {
+        let color = RingChargeBadgePaint.color(
+            mode: .ringColor,
+            left: Color(red: 0, green: 0, blue: 1),
+            right: Color(red: 1, green: 0, blue: 0),
+            samplePercent: 100
+        )
+        let ns = NSColor(color).usingColorSpace(.sRGB)!
+        XCTAssertEqual(ns.redComponent, 1, accuracy: 0.05)
+        XCTAssertEqual(ns.blueComponent, 0, accuracy: 0.05)
     }
 }

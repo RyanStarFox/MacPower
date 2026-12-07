@@ -168,6 +168,7 @@ final class AppSettings {
         static let commandRings = "commandRings"
         static let commandRingInterval = "commandRingInterval"
         static let slotIconColors = "slotIconColors"
+        static let ringChargeBadges = "ringChargeBadges"
         static let visibleRings = "visibleRings"
         static let showDownloadSpeed = "showDownloadSpeed"
         static let showUploadSpeed = "showUploadSpeed"
@@ -468,6 +469,29 @@ final class AppSettings {
     /// Custom center-icon colors for built-in rings. Missing means system ink.
     var slotIconColors: [String: RingIconRGB] {
         didSet { persistSlotIconColors() }
+    }
+
+    /// Charging-badge choices keyed by ring or Bluetooth part. Missing means off.
+    var ringChargeBadges: [String: RingChargeBadgeStyle] {
+        didSet { persistRingChargeBadges() }
+    }
+
+    static func chargeBadgeKey(slot: RingSlot) -> String {
+        "slot:\(slot.rawValue)"
+    }
+
+    static func chargeBadgeKey(address: String, ringID: UUID, part: BluetoothBatteryPart) -> String {
+        "bt:\(address):\(ringID.uuidString):\(part.rawValue)"
+    }
+
+    func chargeBadgeStyle(key: String) -> RingChargeBadgeStyle {
+        ringChargeBadges[key] ?? .off
+    }
+
+    func setChargeBadgeStyle(_ style: RingChargeBadgeStyle, key: String) {
+        var copy = style
+        copy.samplePercent = min(100, max(0, copy.samplePercent))
+        ringChargeBadges[key] = copy
     }
 
     /// Every ring and speed slot, in the order shown in settings. Enabled ones
@@ -935,6 +959,11 @@ final class AppSettings {
     private func persistSlotIconColors() {
         guard let data = try? JSONEncoder().encode(slotIconColors) else { return }
         store.set(data, forKey: Keys.slotIconColors)
+    }
+
+    private func persistRingChargeBadges() {
+        guard let data = try? JSONEncoder().encode(ringChargeBadges) else { return }
+        store.set(data, forKey: Keys.ringChargeBadges)
     }
 
     func moveRingCatalogItem(_ slot: RingSlot, to target: RingSlot) {
@@ -1592,6 +1621,12 @@ final class AppSettings {
             slotIconColors = stored
         } else {
             slotIconColors = [:]
+        }
+        if let data = defaults.data(forKey: Keys.ringChargeBadges),
+           let stored = try? JSONDecoder().decode([String: RingChargeBadgeStyle].self, from: data) {
+            ringChargeBadges = stored
+        } else {
+            ringChargeBadges = [:]
         }
 
         if defaults.object(forKey: Keys.showEnergyFlow) == nil {
