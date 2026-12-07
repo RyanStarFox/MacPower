@@ -56,6 +56,7 @@ enum BluetoothBatteryReader {
                 for (part, level) in device.levels where existing.levels[part] == nil {
                     existing.levels[part] = level
                 }
+                existing.charging.formUnion(device.charging)
                 map[key] = existing
             } else {
                 var copy = device
@@ -83,11 +84,13 @@ enum BluetoothBatteryReader {
             let address = normalizeAddress(device.addressString ?? "")
             guard !address.isEmpty else { return nil }
             let name = device.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let reading = levels(from: device)
             return BluetoothSeenDevice(
                 address: address,
                 name: (name?.isEmpty == false) ? name! : address,
                 connected: device.isConnected(),
-                levels: levels(from: device),
+                levels: reading.levels,
+                charging: reading.charging,
                 productID: nil,
                 minorType: minorType(from: device),
                 vendorID: nil
@@ -95,24 +98,34 @@ enum BluetoothBatteryReader {
         }
     }
 
-    private static func levels(from device: IOBluetoothDevice) -> [BluetoothBatteryPart: Int] {
+    private static func levels(from device: IOBluetoothDevice) -> (levels: [BluetoothBatteryPart: Int], charging: Set<BluetoothBatteryPart>) {
         var levels: [BluetoothBatteryPart: Int] = [:]
-        if let percent = percent(device, selector: "batteryPercentSingle") {
-            levels[.single] = percent
+        var charging = Set<BluetoothBatteryPart>()
+        func take(_ part: BluetoothBatteryPart, percentSelector: String, chargeSelectors: [String]) {
+            if let percent = percent(device, selector: percentSelector) {
+                levels[part] = percent
+            }
+            guard levels[part] != nil else { return }
+            if chargeSelectors.contains(where: { boolFlag(device, selector: $0) }) {
+                charging.insert(part)
+            }
         }
-        if let percent = percent(device, selector: "batteryPercentLeft") {
-            levels[.left] = percent
-        }
-        if let percent = percent(device, selector: "batteryPercentRight") {
-            levels[.right] = percent
-        }
-        if let percent = percent(device, selector: "batteryPercentCase") {
-            levels[.box] = percent
-        }
+        take(.single, percentSelector: "batteryPercentSingle", chargeSelectors: ["batteryChargingSingle", "isBatteryChargingSingle"])
+        take(.left, percentSelector: "batteryPercentLeft", chargeSelectors: ["batteryChargingLeft", "isBatteryChargingLeft"])
+        take(.right, percentSelector: "batteryPercentRight", chargeSelectors: ["batteryChargingRight", "isBatteryChargingRight"])
+        take(.box, percentSelector: "batteryPercentCase", chargeSelectors: ["batteryChargingCase", "isBatteryChargingCase"])
         if levels[.single] == nil, levels.isEmpty == false {
-            return levels
+            charging.remove(.single)
         }
-        return levels
+        return (levels, charging)
+    }
+
+    /// Undocumented BOOL getters. Missing selectors stay false.
+    private static func boolFlag(_ device: IOBluetoothDevice, selector: String) -> Bool {
+        let sel = NSSelectorFromString(selector)
+        guard device.responds(to: sel), let method = device.method(for: sel) else { return false }
+        typealias Getter = @convention(c) (AnyObject, Selector) -> Bool
+        return unsafeBitCast(method, to: Getter.self)(device, sel)
     }
 
     /// Undocumented getters used by the system Bluetooth menu.
@@ -166,11 +179,13 @@ enum BluetoothBatteryReader {
             guard let (name, info) = entry.first, let info = info as? [String: Any] else { return nil }
             let address = normalizeAddress((info["device_address"] as? String) ?? "")
             guard !address.isEmpty else { return nil }
+            let reading = levels(in: info)
             return BluetoothSeenDevice(
                 address: address,
                 name: name,
                 connected: connected,
-                levels: levels(in: info),
+                levels: reading.levels,
+                charging: reading.charging,
                 productID: text(info["device_productID"]),
                 minorType: text(info["device_minorType"]),
                 vendorID: text(info["device_vendorID"])
@@ -178,20 +193,23 @@ enum BluetoothBatteryReader {
         }
     }
 
-    private static func levels(in info: [String: Any]) -> [BluetoothBatteryPart: Int] {
+    private static func levels(in info: [String: Any]) -> (levels: [BluetoothBatteryPart: Int], charging: Set<BluetoothBatteryPart>) {
         var levels: [BluetoothBatteryPart: Int] = [:]
+        var charging = Set<BluetoothBatteryPart>()
         func store(_ part: BluetoothBatteryPart, _ key: String) {
-            guard let percent = percent(info[key]) else { return }
-            levels[part] = percent
+            guard let parsed = percent(info[key]) else { return }
+            levels[part] = parsed.percent
+            if parsed.charging { charging.insert(part) }
         }
         store(.single, "device_batteryLevel")
         store(.left, "device_batteryLevelLeft")
         store(.right, "device_batteryLevelRight")
         store(.box, "device_batteryLevelCase")
         if levels[.single] == nil, levels.isEmpty == false {
-            return levels
+            levels[.single] = nil
+            charging.remove(.single)
         }
-        return levels
+        return (levels, charging)
     }
 
     private static func text(_ value: Any?) -> String? {
@@ -204,14 +222,23 @@ enum BluetoothBatteryReader {
         return nil
     }
 
-    private static func percent(_ value: Any?) -> Int? {
-        let text: String
-        if let number = value as? Int { return min(100, max(0, number)) }
-        if let number = value as? Double { return min(100, max(0, Int(number.rounded()))) }
-        if let raw = value as? String { text = raw } else { return nil }
-        let digits = text.prefix { $0.isNumber || $0 == "-" }
+    private static func percent(_ value: Any?) -> (percent: Int, charging: Bool)? {
+        if let number = value as? Int { return (min(100, max(0, number)), false) }
+        if let number = value as? Double { return (min(100, max(0, Int(number.rounded()))), false) }
+        guard let raw = value as? String else { return nil }
+        let tail = raw.drop { !$0.isNumber && $0 != "-" }
+        let digits = tail.prefix { $0.isNumber || $0 == "-" }
         guard let number = Int(digits) else { return nil }
-        return min(100, max(0, number))
+        return (min(100, max(0, number)), textSaysCharging(raw))
+    }
+
+    /// `system_profiler` appends " (Charging)" while that part is on a charger.
+    private static func textSaysCharging(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        if lower.contains("not charging") || text.contains("未充电") || text.contains("未充電") {
+            return false
+        }
+        return lower.contains("charging") || text.contains("充电") || text.contains("充電")
     }
 }
 

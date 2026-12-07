@@ -395,6 +395,20 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertFalse(devices[1].connected)
         XCTAssertTrue(devices[1].levels.isEmpty)
         XCTAssertEqual(devices[0].address, "AA:BB")
+        XCTAssertTrue(devices[0].charging.isEmpty)
+    }
+
+    func testProfilerMarksChargingParts() {
+        let json = """
+        {"SPBluetoothDataType":[{"device_connected":[{"Pods":{"device_address":"AA-BB","device_batteryLevelLeft":"80% (Charging)","device_batteryLevelRight":"70%","device_batteryLevelCase":"10% Not Charging"}}]}]}
+        """.data(using: .utf8)!
+        let devices = BluetoothBatteryReader.parse(json)
+        XCTAssertEqual(devices[0].levels[.left], 80)
+        XCTAssertEqual(devices[0].levels[.right], 70)
+        XCTAssertEqual(devices[0].levels[.box], 10)
+        XCTAssertTrue(devices[0].charging.contains(.left))
+        XCTAssertFalse(devices[0].charging.contains(.right))
+        XCTAssertFalse(devices[0].charging.contains(.box))
     }
 
     func testBluetoothMergeFillsMissingHeadsetPercent() {

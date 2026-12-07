@@ -46,7 +46,12 @@ struct RingItemCell: View {
         let ring = RingBoard.resolve(item, devices: devices)
         let reading = appState.bluetoothDevices.first { $0.address == item.address }
         let face = ring.flatMap {
-            RingBoard.face(ring: $0, connected: reading?.connected == true, levels: reading?.levels ?? [:])
+            RingBoard.face(
+                ring: $0,
+                connected: reading?.connected == true,
+                levels: reading?.levels ?? [:],
+                charging: reading?.charging ?? []
+            )
         }
         if let ring, let face {
             let device = devices.first { $0.address == item.address }
@@ -69,12 +74,14 @@ struct RingItemCell: View {
                     rightGlyph: ring.shownGlyph(model: model, part: right),
                     leftCaption: bluetoothCaption(part: left, face: face, language: language),
                     rightCaption: bluetoothCaption(part: right, face: face, language: language),
-                    accessibilityValue: title
+                    accessibilityValue: chargingAccessibility(title, charging: !chargeMarks(face: face, ring: ring, address: item.address ?? "", ringID: ring.id).isEmpty),
+                    chargeMarks: chargeMarks(face: face, ring: ring, address: item.address ?? "", ringID: ring.id)
                 )
             } else if face.parts.count <= 1 {
                 let percent = face.parts.first.flatMap { face.levels[$0] }
                 let shown = Double(percent ?? 0)
                 let colors = tint.scheme(colorID: ring.colorID).colors(percent: shown)
+                let marks = chargeMarks(face: face, ring: ring, address: item.address ?? "", ringID: ring.id)
                 StatusRingView(
                     percent: shown,
                     fillLeft: colors.left,
@@ -82,14 +89,20 @@ struct RingItemCell: View {
                     caption: face.isPlaceholder ? "—" : "\(percent ?? 0)%",
                     accessibilityName: title,
                     glyph: ring.shownGlyph(model: model, parts: face.parts),
-                    glyphTint: ring.iconColor?.color
+                    glyphTint: ring.iconColor?.color,
+                    accessibilityValue: marks.isEmpty ? nil : chargingAccessibility(title, charging: true),
+                    chargeMarks: marks
                 )
             } else {
                 MeterRingView(
                     segments: meterSegments(face: face, ring: ring),
                     glyph: ring.shownGlyph(model: model, parts: ring.parts),
                     glyphTint: ring.iconColor?.color,
-                    accessibilityValue: title
+                    accessibilityValue: chargingAccessibility(
+                        title,
+                        charging: !chargeMarks(face: face, ring: ring, address: item.address ?? "", ringID: ring.id).isEmpty
+                    ),
+                    chargeMarks: chargeMarks(face: face, ring: ring, address: item.address ?? "", ringID: ring.id)
                 )
             }
         }
@@ -223,6 +236,14 @@ struct RingItemCell: View {
         let colors = appState.settings.ringTint.scheme(for: kind).colors(percent: percent)
         let name = Localization.string(kind.localizationKey, language: language)
         let caption = metricCaption(kind, percent: percent, language: language)
+        let marks = kind == .battery ? macBatteryChargeMarks(colors: colors) : []
+        let chargingNote = Localization.string("ring.charging", language: language)
+        let spoken: String? = {
+            if kind == .swap || kind == .compressor || kind == .overflow {
+                return marks.isEmpty ? "\(name) \(caption)" : "\(name) \(caption), \(chargingNote)"
+            }
+            return marks.isEmpty ? nil : "\(name) \(Int(percent.rounded()))%, \(chargingNote)"
+        }()
         return StatusRingView(
             percent: percent,
             fillLeft: colors.left,
@@ -230,8 +251,65 @@ struct RingItemCell: View {
             caption: caption,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: kind),
-            accessibilityValue: kind == .swap || kind == .compressor || kind == .overflow ? "\(name) \(caption)" : nil
+            accessibilityValue: spoken,
+            chargeMarks: marks
         )
+    }
+
+    private func macBatteryChargeMarks(colors: (left: Color, right: Color)) -> [RingChargeMark] {
+        guard appState.snapshot.isCharging else { return [] }
+        let style = appState.settings.chargeBadgeStyle(key: AppSettings.chargeBadgeKey(slot: .battery))
+        guard style.enabled else { return [] }
+        let color = RingChargeBadgePaint.color(
+            mode: style.mode,
+            left: colors.left,
+            right: colors.right,
+            samplePercent: style.samplePercent
+        )
+        return [RingChargeMark(color: color, slot: 0)]
+    }
+
+    /// One bolt per charging part on this ring. Multi-part strokes are a single color.
+    private func chargeMarks(face: BluetoothRingFace, ring: BluetoothDisplayRing, address: String, ringID: UUID) -> [RingChargeMark] {
+        guard !face.isPlaceholder else { return [] }
+        var colors: [Color] = []
+        for part in face.parts {
+            guard face.charging.contains(part) else { continue }
+            let style = appState.settings.chargeBadgeStyle(
+                key: AppSettings.chargeBadgeKey(address: address, ringID: ringID, part: part)
+            )
+            guard style.enabled else { continue }
+            let pair = bluetoothStrokeColors(ring: ring, part: part, level: Double(face.levels[part] ?? 0), multi: face.parts.count > 1)
+            colors.append(
+                RingChargeBadgePaint.color(
+                    mode: style.mode,
+                    left: pair.left,
+                    right: pair.right,
+                    samplePercent: style.samplePercent
+                )
+            )
+        }
+        return RingChargeMark.placed(colors)
+    }
+
+    private func bluetoothStrokeColors(
+        ring: BluetoothDisplayRing,
+        part: BluetoothBatteryPart,
+        level: Double,
+        multi: Bool
+    ) -> (left: Color, right: Color) {
+        let scheme = appState.settings.ringTint.scheme(colorID: ring.partColorIDs[part] ?? ring.colorID)
+        if multi {
+            let color = ring.sideColors[part]?.color ?? scheme.colors(percent: level).left
+            return (color, color)
+        }
+        return scheme.colors(percent: level)
+    }
+
+    private func chargingAccessibility(_ title: String, charging: Bool) -> String {
+        guard charging else { return title }
+        let note = Localization.string("ring.charging", language: appState.settings.language)
+        return "\(title), \(note)"
     }
 
     private func networkPercent(bytesPerSecond: Double, segment: RingColorSegment) -> Double {

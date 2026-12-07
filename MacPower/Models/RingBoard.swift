@@ -69,6 +69,47 @@ enum BluetoothIncompleteStyle: String, Codable, CaseIterable, Identifiable, Send
     }
 }
 
+enum RingChargeBadgeMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case systemWhite
+    case ringColor
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .systemWhite: "settings.rings.chargeBadge.white"
+        case .ringColor: "settings.rings.chargeBadge.ringColor"
+        }
+    }
+}
+
+struct RingChargeBadgeStyle: Codable, Equatable, Sendable {
+    var enabled: Bool
+    var mode: RingChargeBadgeMode
+    /// 0 is the top of the ring: the stroke gradient starts there after the -90° rotation.
+    var samplePercent: Int
+
+    static let off = RingChargeBadgeStyle()
+
+    init(enabled: Bool = false, mode: RingChargeBadgeMode = .systemWhite, samplePercent: Int = 0) {
+        self.enabled = enabled
+        self.mode = mode
+        self.samplePercent = min(100, max(0, samplePercent))
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        mode = try container.decodeIfPresent(RingChargeBadgeMode.self, forKey: .mode) ?? .systemWhite
+        let stored = try container.decodeIfPresent(Int.self, forKey: .samplePercent) ?? 0
+        samplePercent = min(100, max(0, stored))
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, mode, samplePercent
+    }
+}
+
 struct RingIconRGB: Codable, Equatable, Sendable {
     var red: Double
     var green: Double
@@ -678,6 +719,8 @@ struct BluetoothSeenDevice: Equatable, Identifiable, Sendable {
     var name: String
     var connected: Bool
     var levels: [BluetoothBatteryPart: Int]
+    /// Parts whose battery is currently charging. Empty when the source does not say.
+    var charging: Set<BluetoothBatteryPart>
     var productID: String?
     var minorType: String?
     var vendorID: String?
@@ -687,6 +730,7 @@ struct BluetoothSeenDevice: Equatable, Identifiable, Sendable {
         name: String,
         connected: Bool,
         levels: [BluetoothBatteryPart: Int],
+        charging: Set<BluetoothBatteryPart> = [],
         productID: String? = nil,
         minorType: String? = nil,
         vendorID: String? = nil
@@ -695,6 +739,7 @@ struct BluetoothSeenDevice: Equatable, Identifiable, Sendable {
         self.name = name
         self.connected = connected
         self.levels = levels
+        self.charging = charging
         self.productID = productID
         self.minorType = minorType
         self.vendorID = vendorID
@@ -712,6 +757,7 @@ struct BluetoothRingFace: Equatable, Sendable {
     var parts: [BluetoothBatteryPart]
     var levels: [BluetoothBatteryPart: Int]
     var isPlaceholder: Bool
+    var charging: Set<BluetoothBatteryPart> = []
 }
 
 enum RingBoard {
@@ -725,7 +771,8 @@ enum RingBoard {
     static func face(
         ring: BluetoothDisplayRing,
         connected: Bool,
-        levels: [BluetoothBatteryPart: Int]
+        levels: [BluetoothBatteryPart: Int],
+        charging: Set<BluetoothBatteryPart> = []
     ) -> BluetoothRingFace? {
         let wanted = BluetoothBatteryPart.ordered(ring.parts)
         guard !wanted.isEmpty else { return nil }
@@ -735,7 +782,7 @@ enum RingBoard {
             case .hide:
                 return nil
             case .empty:
-                return BluetoothRingFace(parts: wanted, levels: [:], isPlaceholder: true)
+                return BluetoothRingFace(parts: wanted, levels: [:], isPlaceholder: true, charging: [])
             }
         }
         if available.count < wanted.count, ring.whenIncomplete == .hide {
@@ -746,7 +793,8 @@ enum RingBoard {
             guard let level = levels[part] else { return nil }
             return (part, level)
         })
-        return BluetoothRingFace(parts: shown, levels: kept, isPlaceholder: false)
+        let chargingShown = charging.intersection(Set(shown))
+        return BluetoothRingFace(parts: shown, levels: kept, isPlaceholder: false, charging: chargingShown)
     }
 
     /// Rows actually drawn. A row whose rings are all hidden is dropped.

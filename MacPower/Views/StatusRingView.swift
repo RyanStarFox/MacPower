@@ -10,6 +10,7 @@ struct StatusRingView: View {
     var glyph: GlyphSlot
     var glyphTint: Color? = nil
     var accessibilityValue: String? = nil
+    var chargeMarks: [RingChargeMark] = []
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.readmeGalleryCapture) private var readmeGalleryCapture
     /// The first layout often corrects the ring's position. Animating progress
@@ -37,17 +38,7 @@ struct StatusRingView: View {
             ZStack {
                 glassTrack
 
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(
-                        ringStroke(progress: progress),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: diameter - lineWidth, height: diameter - lineWidth)
-                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: progress)
-                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: fillLeft)
-                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: fillRight)
+                progressStroke(progress: progress)
 
                 GlyphSlotView(
                     slot: glyph,
@@ -56,6 +47,7 @@ struct StatusRingView: View {
                     prefersMonochrome: true,
                     ink: glyphInk
                 )
+                chargeBadgeLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
             }
             .frame(width: diameter, height: diameter)
 
@@ -68,6 +60,58 @@ struct StatusRingView: View {
         .onAppear { armProgressAnimation($animateProgress) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilityValue ?? "\(accessibilityName) \(Int(clamped.rounded()))%"))
+    }
+
+    /// Progress keeps its end where the percent says it is. When charging, the
+    /// bolt punches a silhouette cutout out of the stroke at 12 o'clock instead
+    /// of drawing a backing pill.
+    @ViewBuilder
+    private func progressStroke(progress: Double) -> some View {
+        if chargeMarks.isEmpty {
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(
+                    ringStroke(progress: progress),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: progress)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: fillLeft)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: fillRight)
+        } else {
+            ZStack {
+                Group {
+                    // Butt cap at 12 o'clock prevents a start round-cap from bleeding left of the bolt.
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(
+                            ringStroke(progress: progress),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+                    // Keep the native rounded tip at the live percentage end without crossing 12 o'clock at 100%.
+                    Circle()
+                        .trim(from: max(0, progress - 0.0005), to: progress)
+                        .stroke(
+                            ringStroke(progress: progress),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+                        .opacity(progress > 0.001 && progress < 0.995 ? 1 : 0)
+                }
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: progress)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: fillLeft)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: fillRight)
+
+                chargeCutoutLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
+                    .blendMode(.destinationOut)
+            }
+            .frame(width: diameter, height: diameter)
+            .compositingGroup()
+        }
     }
 
     private func ringStroke(progress: Double) -> AnyShapeStyle {
@@ -87,27 +131,12 @@ struct StatusRingView: View {
 
     @ViewBuilder
     private var glassTrack: some View {
-        let track = Circle()
-            .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
-            .frame(width: diameter - lineWidth, height: diameter - lineWidth)
-        if readmeGalleryCapture {
-            // Bitmap capture cannot sample Liquid Glass; keep a light track.
-            Color(white: 0.88)
-                .frame(width: diameter, height: diameter)
-                .mask { track }
-        } else if #available(macOS 26.0, *) {
-            // Real glass + stroke mask (unchanged from the macOS 26+ design).
-            Color.clear
-                .frame(width: diameter, height: diameter)
-                .macPowerGlassEffect(.regular, in: Circle())
-                .mask { track }
-        } else {
-            // Material-in-background + mask often goes fully transparent on 14/15;
-            // stroke the material directly as a visible track.
-            Circle()
-                .stroke(.ultraThinMaterial, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
-                .frame(width: diameter - lineWidth, height: diameter - lineWidth)
-        }
+        maskedGlassTrack(
+            diameter: diameter,
+            lineWidth: lineWidth,
+            marks: chargeMarks,
+            capture: readmeGalleryCapture
+        )
     }
 }
 
@@ -211,6 +240,7 @@ struct PairRingView: View {
     var leftCaption: String
     var rightCaption: String
     var accessibilityValue: String
+    var chargeMarks: [RingChargeMark] = []
     @Environment(\.readmeGalleryCapture) private var readmeGalleryCapture
     @State private var animateProgress = false
 
@@ -222,12 +252,8 @@ struct PairRingView: View {
         let right = min(1, max(0, rightProgress))
         VStack(spacing: 6) {
             ZStack {
-                halfTrack(from: 0.5, to: 1)
-                halfTrack(from: 0, to: 0.5)
-                halfFill(from: 1 - 0.5 * left, to: 1, color: leftColor)
-                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: left)
-                halfFill(from: 0, to: 0.5 * right, color: rightColor)
-                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: right)
+                ringTracks
+                ringFills(left: left, right: right)
                 HStack(spacing: 0) {
                     GlyphSlotView(
                         slot: leftGlyph,
@@ -247,6 +273,7 @@ struct PairRingView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .frame(width: diameter - lineWidth * 2 - 4)
+                chargeBadgeLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
             }
             .frame(width: diameter, height: diameter)
 
@@ -264,12 +291,72 @@ struct PairRingView: View {
         .accessibilityLabel(Text(accessibilityValue))
     }
 
+    @ViewBuilder
+    private var ringTracks: some View {
+        if chargeMarks.isEmpty {
+            halfTrack(from: 0.5, to: 1)
+            halfTrack(from: 0, to: 0.5)
+        } else {
+            maskedGlassTrack(
+                diameter: diameter,
+                lineWidth: lineWidth,
+                marks: chargeMarks,
+                capture: readmeGalleryCapture
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func ringFills(left: Double, right: Double) -> some View {
+        if chargeMarks.isEmpty {
+            halfFill(from: 1 - 0.5 * left, to: 1, color: leftColor)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: left)
+            halfFill(from: 0, to: 0.5 * right, color: rightColor)
+                .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: right)
+        } else {
+            ZStack {
+                topAnchoredHalfFill(from: 1 - 0.5 * left, to: 1, freeEnd: 1 - 0.5 * left, progress: left, color: leftColor)
+                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: left)
+                topAnchoredHalfFill(from: 0, to: 0.5 * right, freeEnd: 0.5 * right, progress: right, color: rightColor)
+                    .animation(animateProgress ? .smooth(duration: 0.85) : nil, value: right)
+                chargeCutoutLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
+                    .blendMode(.destinationOut)
+            }
+            .frame(width: diameter, height: diameter)
+            .compositingGroup()
+        }
+    }
+
     private func halfFill(from: Double, to: Double, color: Color) -> some View {
         Circle()
             .trim(from: from, to: max(from, to))
             .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
             .rotationEffect(.degrees(-90))
             .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+    }
+
+    private func topAnchoredHalfFill(
+        from: Double,
+        to: Double,
+        freeEnd: Double,
+        progress: Double,
+        color: Color
+    ) -> some View {
+        let capStart = freeEnd == from ? freeEnd : max(from, freeEnd - 0.0005)
+        let capEnd = freeEnd == from ? min(to, freeEnd + 0.0005) : freeEnd
+        return ZStack {
+            Circle()
+                .trim(from: from, to: max(from, to))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+            Circle()
+                .trim(from: capStart, to: max(capStart, capEnd))
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+                .opacity(progress > 0.001 ? 1 : 0)
+        }
     }
 
     @ViewBuilder
@@ -304,6 +391,7 @@ struct MeterRingView: View {
     var glyph: GlyphSlot
     var glyphTint: Color?
     var accessibilityValue: String
+    var chargeMarks: [RingChargeMark] = []
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.readmeGalleryCapture) private var readmeGalleryCapture
     @State private var animateProgress = false
@@ -326,9 +414,29 @@ struct MeterRingView: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
-                ForEach(segments.indices, id: \.self) { index in
-                    arcTrack(index: index)
-                    arcFill(index: index, segment: segments[index])
+                if chargeMarks.isEmpty {
+                    ForEach(segments.indices, id: \.self) { index in
+                        arcTrack(index: index)
+                    }
+                    ForEach(segments.indices, id: \.self) { index in
+                        arcFill(index: index, segment: segments[index])
+                    }
+                } else {
+                    maskedGlassTrack(
+                        diameter: diameter,
+                        lineWidth: lineWidth,
+                        marks: chargeMarks,
+                        capture: readmeGalleryCapture
+                    )
+                    ZStack {
+                        ForEach(segments.indices, id: \.self) { index in
+                            arcFill(index: index, segment: segments[index])
+                        }
+                        chargeCutoutLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
+                            .blendMode(.destinationOut)
+                    }
+                    .frame(width: diameter, height: diameter)
+                    .compositingGroup()
                 }
                 GlyphSlotView(
                     slot: glyph,
@@ -337,6 +445,7 @@ struct MeterRingView: View {
                     prefersMonochrome: true,
                     ink: glyphInk
                 )
+                chargeBadgeLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
             }
             .frame(width: diameter, height: diameter)
 
@@ -377,7 +486,7 @@ struct MeterRingView: View {
         let reach = halfSpan * amount
         let center = centerTrim(index: index)
         Circle()
-            .trim(from: center - reach, to: center + max(reach, 0.001))
+            .trim(from: max(0, center - reach), to: min(1, center + max(reach, 0.001)))
             .stroke(segment.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
             .rotationEffect(.degrees(-90))
             .frame(width: diameter - lineWidth, height: diameter - lineWidth)
@@ -408,6 +517,254 @@ struct MeterRingView: View {
                 .stroke(.ultraThinMaterial, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
                 .rotationEffect(.degrees(-90))
                 .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+        }
+    }
+}
+
+struct RingChargeMark: Equatable {
+    /// Bolt tint. System white is white; ring color and sampled gradient tint the bolt itself.
+    var color: Color
+    /// -1, 0, and 1 spread bolts along the top when more than one part of the same ring is charging.
+    var slot: Int
+
+    static func placed(_ colors: [Color]) -> [RingChargeMark] {
+        switch colors.count {
+        case 0: return []
+        case 1: return [RingChargeMark(color: colors[0], slot: 0)]
+        case 2:
+            return [
+                RingChargeMark(color: colors[0], slot: -1),
+                RingChargeMark(color: colors[1], slot: 1)
+            ]
+        default:
+            return colors.enumerated().map { index, color in
+                let slot = index == 0 ? -1 : (index == colors.count - 1 ? 1 : 0)
+                return RingChargeMark(color: color, slot: slot)
+            }
+        }
+    }
+}
+
+enum RingChargeLayout {
+    /// ~2.2× the 7 pt ring stroke height, matching the macOS Batteries widget proportions.
+    static let loneBoltHeight: CGFloat = 15.5
+    /// Slightly more compact when two or three bolts share the top of one ring.
+    static let groupedBoltHeight: CGFloat = 13.0
+    static let boltAspectRatio: CGFloat = 0.62
+    /// Center-to-center spacing along the top arc so adjacent bolts and cutouts stay clear.
+    static let slotSpacing: CGFloat = 11.5
+    /// Subtle rounding stroke applied to the bolt outline (and matched in the cutout).
+    static let tipSofteningStroke: CGFloat = 0.45
+
+    struct Placement: Equatable {
+        var x: CGFloat
+        var y: CGFloat
+    }
+
+    static func boltSize(alone: Bool) -> CGSize {
+        let height = alone ? loneBoltHeight : groupedBoltHeight
+        return CGSize(width: height * boltAspectRatio, height: height)
+    }
+
+    static func cutoutPadding(alone: Bool) -> CGFloat {
+        alone ? 1.65 : 1.45
+    }
+
+    static func placement(slot: Int, radius: CGFloat, alone: Bool) -> Placement {
+        if alone || slot == 0 || radius <= 1 {
+            return Placement(x: 0, y: -radius)
+        }
+        let dx = max(-radius * 0.82, min(radius * 0.82, CGFloat(slot) * slotSpacing))
+        let theta = asin(dx / radius)
+        return Placement(x: radius * sin(theta), y: -radius * cos(theta))
+    }
+}
+
+/// Vector silhouette matching Apple's Batteries widget bolt so the rendered bolt
+/// and the ring's destinationOut cutout share identical geometry.
+struct RingChargeBoltShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        let x0 = rect.minX
+        let y0 = rect.minY
+        var path = Path()
+        path.move(to: CGPoint(x: x0 + w * 0.60, y: y0 + h * 0.00))
+        path.addLine(to: CGPoint(x: x0 + w * 0.02, y: y0 + h * 0.55))
+        path.addLine(to: CGPoint(x: x0 + w * 0.45, y: y0 + h * 0.55))
+        path.addLine(to: CGPoint(x: x0 + w * 0.37, y: y0 + h * 1.00))
+        path.addLine(to: CGPoint(x: x0 + w * 0.98, y: y0 + h * 0.45))
+        path.addLine(to: CGPoint(x: x0 + w * 0.55, y: y0 + h * 0.45))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Bare lightning bolt with no pill or backing chip.
+struct RingChargeBolt: View {
+    var color: Color
+    var size: CGSize
+
+    var body: some View {
+        ZStack {
+            RingChargeBoltShape()
+                .fill(color)
+            RingChargeBoltShape()
+                .stroke(
+                    color,
+                    style: StrokeStyle(
+                        lineWidth: RingChargeLayout.tipSofteningStroke,
+                        lineCap: .round,
+                        lineJoin: .round
+                    )
+                )
+        }
+        .frame(width: size.width, height: size.height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Expanded bolt silhouette punched out of the ring strokes via `.destinationOut`.
+private struct RingChargeCutout: View {
+    var size: CGSize
+    var padding: CGFloat
+
+    var body: some View {
+        ZStack {
+            RingChargeBoltShape()
+                .fill(.black)
+            RingChargeBoltShape()
+                .stroke(
+                    .black,
+                    style: StrokeStyle(
+                        lineWidth: padding * 2 + RingChargeLayout.tipSofteningStroke,
+                        lineCap: .round,
+                        lineJoin: .round
+                    )
+                )
+        }
+        .frame(width: size.width, height: size.height)
+    }
+}
+
+enum RingChargeBadgePaint {
+    static func color(mode: RingChargeBadgeMode, left: Color, right: Color, samplePercent: Int) -> Color {
+        switch mode {
+        case .systemWhite:
+            return .white
+        case .ringColor:
+            let t = Double(min(100, max(0, samplePercent))) / 100
+            return mix(left, right, t: t)
+        }
+    }
+
+    static func isGradient(left: Color, right: Color) -> Bool {
+        let a = components(left)
+        let b = components(right)
+        return abs(a.0 - b.0) > 0.02 || abs(a.1 - b.1) > 0.02 || abs(a.2 - b.2) > 0.02
+    }
+
+    private static func mix(_ left: Color, _ right: Color, t: Double) -> Color {
+        let a = components(left)
+        let b = components(right)
+        let clamped = min(1, max(0, t))
+        return Color(
+            red: a.0 + (b.0 - a.0) * clamped,
+            green: a.1 + (b.1 - a.1) * clamped,
+            blue: a.2 + (b.2 - a.2) * clamped
+        )
+    }
+
+    private static func components(_ color: Color) -> (Double, Double, Double) {
+        let converted = NSColor(color).usingColorSpace(.sRGB)
+        return (
+            Double(converted?.redComponent ?? 1),
+            Double(converted?.greenComponent ?? 1),
+            Double(converted?.blueComponent ?? 1)
+        )
+    }
+}
+
+@MainActor
+private func chargeBadgeLayer(diameter: CGFloat, lineWidth: CGFloat, marks: [RingChargeMark]) -> some View {
+    let radius = (diameter - lineWidth) / 2
+    let alone = marks.count == 1
+    let size = RingChargeLayout.boltSize(alone: alone)
+    return ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
+        let place = RingChargeLayout.placement(slot: mark.slot, radius: radius, alone: alone)
+        RingChargeBolt(color: mark.color, size: size)
+            .offset(x: place.x, y: place.y)
+    }
+}
+
+@MainActor
+private func chargeCutoutLayer(diameter: CGFloat, lineWidth: CGFloat, marks: [RingChargeMark]) -> some View {
+    let radius = (diameter - lineWidth) / 2
+    let alone = marks.count == 1
+    let size = RingChargeLayout.boltSize(alone: alone)
+    let padding = RingChargeLayout.cutoutPadding(alone: alone)
+    return ZStack {
+        ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
+            let place = RingChargeLayout.placement(slot: mark.slot, radius: radius, alone: alone)
+            RingChargeCutout(size: size, padding: padding)
+                .offset(x: place.x, y: place.y)
+        }
+    }
+}
+
+@MainActor
+@ViewBuilder
+private func maskedGlassTrack(
+    diameter: CGFloat,
+    lineWidth: CGFloat,
+    marks: [RingChargeMark],
+    capture: Bool
+) -> some View {
+    let track = Circle()
+        .stroke(style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+        .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+    let maskView = Group {
+        if marks.isEmpty {
+            track
+        } else {
+            ZStack {
+                track
+                chargeCutoutLayer(diameter: diameter, lineWidth: lineWidth, marks: marks)
+                    .blendMode(.destinationOut)
+            }
+            .frame(width: diameter, height: diameter)
+            .compositingGroup()
+        }
+    }
+    if capture {
+        // Bitmap capture cannot sample Liquid Glass; keep a light track.
+        Color(white: 0.88)
+            .frame(width: diameter, height: diameter)
+            .mask { maskView }
+    } else if #available(macOS 26.0, *) {
+        // Real glass + stroke mask; cutout lives inside the mask so Liquid Glass stays live.
+        Color.clear
+            .frame(width: diameter, height: diameter)
+            .macPowerGlassEffect(.regular, in: Circle())
+            .mask { maskView }
+    } else {
+        // Material-in-background + mask often goes fully transparent on 14/15;
+        // stroke the material directly and mask out only the bolt silhouette.
+        let stroke = Circle()
+            .stroke(.ultraThinMaterial, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+            .frame(width: diameter - lineWidth, height: diameter - lineWidth)
+        if marks.isEmpty {
+            stroke
+        } else {
+            stroke.mask {
+                ZStack {
+                    Rectangle().fill(.white)
+                    chargeCutoutLayer(diameter: diameter, lineWidth: lineWidth, marks: marks)
+                        .blendMode(.destinationOut)
+                }
+                .frame(width: diameter, height: diameter)
+                .compositingGroup()
+            }
         }
     }
 }
