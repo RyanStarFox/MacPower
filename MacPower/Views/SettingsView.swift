@@ -560,6 +560,19 @@ private enum SettingsSymbolGlyphs {
     }
 }
 
+/// The macOS 26 title bar sits in a safe area bar and is not added to the
+/// scrollable height, so the last controls stop under the window edge. This
+/// margin is that bar plus a little room once they are fully on screen.
+private struct SettingsBottomScrollMargin: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.contentMargins(.bottom, SettingsChrome.stripHeight + 12, for: .scrollContent)
+        } else {
+            content
+        }
+    }
+}
+
 /// Tracks how far the settings form has scrolled below its resting position, in points.
 private struct SettingsScrollTracking: ViewModifier {
     @Binding var offset: CGFloat
@@ -955,6 +968,9 @@ struct SettingsView: View {
             content
                 .safeAreaBar(edge: .top, spacing: 0) { settingsPageTitle }
                 .scrollEdgeEffectStyle(.soft, for: .top)
+                // A soft effect on the bottom would fade the last controls after
+                // they have already scrolled clear of the window edge.
+                .scrollEdgeEffectHidden(true, for: .bottom)
         } else {
             content.safeAreaInset(edge: .top, spacing: 0) {
                 settingsPageTitle.background {
@@ -1032,6 +1048,7 @@ struct SettingsView: View {
                 .id(tutorialPage)
             }
             .id(pane)
+            .modifier(SettingsBottomScrollMargin())
             .scrollBounceBehavior(.basedOnSize)
 
             Divider()
@@ -1997,6 +2014,7 @@ struct SettingsView: View {
         .id(pane)
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .modifier(SettingsBottomScrollMargin())
         .modifier(SettingsScrollTracking(offset: $settingsScroll, pane: pane))
         .onChange(of: pane) { _, _ in settingsScroll = 0 }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
