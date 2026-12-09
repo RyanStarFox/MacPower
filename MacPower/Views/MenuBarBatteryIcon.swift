@@ -2,19 +2,6 @@ import CoreText
 import AppKit
 
 enum MenuBarBatteryRenderer {
-    /// Chrome stays a template so the menu bar can tint it for light/dark wallpaper.
-    /// Colored charge is a separate non-template overlay on the status item.
-    struct StatusItemContent {
-        var chrome: NSImage
-        var charge: NSImage?
-    }
-
-    private enum Layer {
-        case full
-        case chrome
-        case charge
-    }
-
     static func image(
         snapshot: PowerSnapshot,
         style: MenuBarIconStyle,
@@ -34,66 +21,102 @@ enum MenuBarBatteryRenderer {
                 fill: fill,
                 slice: slice,
                 neutralFill: prepared.neutralFill,
-                glyph: prepared.glyph,
-                layer: .full
+                glyph: prepared.glyph
             )
         }
         image.isTemplate = fill.isTemplate && slice == nil
         return image
     }
 
-    static func statusItemContent(
+    /// Status-bar image that lets AppKit generate per-display active, inactive,
+    /// light, and dark menu-bar replicants natively. Uncolored icons stay pure
+    /// templates; colored icons draw on demand against `NSAppearance.currentDrawing()`
+    /// so the empty chrome tracks each screen's menu bar and AppKit dims inactive
+    /// displays with normal alpha blending instead of additive template vibrancy.
+    static func statusItemImage(
         snapshot: PowerSnapshot,
         style: MenuBarIconStyle,
-        fill: MenuBarResolvedFill,
-        slice: MenuBarChargeSlice? = nil,
+        tint: MenuBarTintScheme,
+        lowPowerOn: Bool,
+        lowPowerIcon: MenuBarLowPowerIconMode,
+        lowPowerShare: Int,
+        lowPowerBasis: MenuBarLowPowerShareBasis,
+        lowPowerSide: MenuBarLowPowerShareSide,
         appearance: NSAppearance,
         showChargeGlyphs: Bool
-    ) -> StatusItemContent {
-        if fill.isTemplate, slice == nil {
-            let image = image(
+    ) -> NSImage {
+        let probe = tint.iconPaint(
+            percent: snapshot.percent,
+            flowMode: snapshot.flowMode,
+            appearance: appearance,
+            lowPowerOn: lowPowerOn,
+            mode: lowPowerIcon,
+            sharePercent: lowPowerShare,
+            basis: lowPowerBasis,
+            side: lowPowerSide
+        )
+        if probe.fill.isTemplate, probe.slice == nil {
+            return image(
                 snapshot: snapshot,
                 style: style,
-                fill: fill,
+                fill: probe.fill,
                 appearance: appearance,
                 showChargeGlyphs: showChargeGlyphs
             )
-            return StatusItemContent(chrome: image, charge: nil)
         }
 
-        let prepared = prepare(snapshot: snapshot, style: style, fill: fill, appearance: appearance, showChargeGlyphs: showChargeGlyphs)
-        // Template black for chrome — AppKit retints it to the menu bar's adaptive color.
-        let chromeNeutral = MenuBarResolvedFill.template
-        let chrome = rasterImage(size: prepared.size, appearance: appearance) { rect in
-            drawBattery(
-                in: rect,
-                metrics: prepared.metrics,
-                percent: snapshot.percent / 100,
-                style: style,
-                fill: fill,
-                slice: slice,
-                neutralFill: chromeNeutral,
-                glyph: prepared.glyph,
-                layer: .chrome
-            )
-        }
-        chrome.isTemplate = true
+        let initial = prepare(
+            snapshot: snapshot,
+            style: style,
+            fill: probe.fill,
+            appearance: appearance,
+            showChargeGlyphs: showChargeGlyphs
+        )
+        let size = initial.size
+        let metrics = initial.metrics
+        let glyph = initial.glyph
+        let percent = snapshot.percent / 100
 
-        let charge = rasterImage(size: prepared.size, appearance: appearance) { rect in
-            drawBattery(
-                in: rect,
-                metrics: prepared.metrics,
-                percent: snapshot.percent / 100,
-                style: style,
-                fill: fill,
-                slice: slice,
-                neutralFill: chromeNeutral,
-                glyph: prepared.glyph,
-                layer: .charge
+        let dynamic = NSImage(size: size, flipped: false) { rect in
+            let current = NSAppearance.currentDrawing()
+            let paint = tint.iconPaint(
+                percent: snapshot.percent,
+                flowMode: snapshot.flowMode,
+                appearance: current,
+                lowPowerOn: lowPowerOn,
+                mode: lowPowerIcon,
+                sharePercent: lowPowerShare,
+                basis: lowPowerBasis,
+                side: lowPowerSide
             )
+            let label = MenuBarTintSwatch.menuBar.paintNSColor(appearance: current)
+            let neutralFill = MenuBarResolvedFill(left: label, right: label, isTemplate: false)
+            guard let cg = NSGraphicsContext.current?.cgContext else { return false }
+            cg.saveGState()
+            cg.translateBy(x: rect.minX, y: rect.minY)
+            if rect.width > 0, rect.height > 0, size.width > 0, size.height > 0,
+               abs(rect.width - size.width) > 0.01 || abs(rect.height - size.height) > 0.01 {
+                cg.scaleBy(x: rect.width / size.width, y: rect.height / size.height)
+            }
+            // Isolate `.destinationOut` knockouts (digits, bolt, terminal gap) inside
+            // this icon so they reveal the menu bar without punching through the button.
+            cg.beginTransparencyLayer(in: CGRect(origin: .zero, size: size), auxiliaryInfo: nil)
+            drawBattery(
+                in: NSRect(origin: .zero, size: size),
+                metrics: metrics,
+                percent: percent,
+                style: style,
+                fill: paint.fill,
+                slice: paint.slice,
+                neutralFill: neutralFill,
+                glyph: glyph
+            )
+            cg.endTransparencyLayer()
+            cg.restoreGState()
+            return true
         }
-        charge.isTemplate = false
-        return StatusItemContent(chrome: chrome, charge: charge)
+        dynamic.isTemplate = false
+        return dynamic
     }
 
     private struct Prepared {
@@ -321,8 +344,7 @@ enum MenuBarBatteryRenderer {
         fill: MenuBarResolvedFill,
         slice: MenuBarChargeSlice?,
         neutralFill: MenuBarResolvedFill,
-        glyph: MenuBarGlyph?,
-        layer: Layer
+        glyph: MenuBarGlyph?
     ) {
         let body = metrics.body
         if style.isOutlined {
@@ -332,26 +354,14 @@ enum MenuBarBatteryRenderer {
                 percent: percent,
                 fill: fill,
                 slice: slice,
-                neutralFill: neutralFill,
-                layer: layer
+                neutralFill: neutralFill
             )
-            if layer != .charge, style.showsPercentInside {
+            if style.showsPercentInside {
                 drawOutlinedText(metrics: metrics, percent: percent, fill: neutralFill)
-            }
-            if layer == .charge, style.showsPercentInside {
-                // Punch digits through the colored charge so wallpaper shows through.
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current?.compositingOperation = .destinationOut
-                punchCenteredText(metrics.text, font: metrics.font, in: metrics.digitBox)
-                NSGraphicsContext.restoreGraphicsState()
             }
             if glyph != nil {
                 let target = style.showsPercentInside ? metrics.glyphBox : body
-                if layer != .charge {
-                    drawOutlinedChargeMark(in: target, compact: style.showsPercentInside, fill: neutralFill)
-                } else if style.showsPercentInside {
-                    punchOutlinedChargeMark(in: target, compact: true)
-                }
+                drawOutlinedChargeMark(in: target, compact: style.showsPercentInside, fill: neutralFill)
             }
             return
         }
@@ -368,8 +378,7 @@ enum MenuBarBatteryRenderer {
                 : continuousRoundedRect(body, radius: 3.8),
             backingAlpha: percentInside ? 0.50 : 0.52,
             terminalAlpha: percentInside ? 0.60 : 0.62,
-            terminalKappa: percentInside ? 0.46 : 0.55228475,
-            layer: layer
+            terminalKappa: percentInside ? 0.46 : 0.55228475
         )
 
         guard !style.showsPercentBeside || glyph != nil else { return }
@@ -408,7 +417,7 @@ enum MenuBarBatteryRenderer {
             case .bolt:
                 if style.showsPercentInside {
                     punchChargeMark(in: metrics.glyphBox, digits: metrics.text.count, color: knockout)
-                } else if layer != .charge {
+                } else {
                     drawChargeMark(in: body, fill: neutralFill)
                 }
             }
@@ -425,57 +434,50 @@ enum MenuBarBatteryRenderer {
         bodyPath: NSBezierPath,
         backingAlpha: CGFloat,
         terminalAlpha: CGFloat,
-        terminalKappa: CGFloat,
-        layer: Layer
+        terminalKappa: CGFloat
     ) {
         let clamped = min(1, max(0, percent))
         let capPath = terminalPath(in: cap, kappa: terminalKappa)
         let dim = neutralFill.withAlpha(terminalAlpha)
 
-        if layer != .charge {
-            NSGraphicsContext.saveGraphicsState()
-            bodyPath.addClip()
-            paint(neutralFill.withAlpha(backingAlpha), in: body)
-            NSGraphicsContext.restoreGraphicsState()
-            NSGraphicsContext.saveGraphicsState()
-            capPath.addClip()
-            paint(dim, in: cap)
-            NSGraphicsContext.restoreGraphicsState()
-        }
+        NSGraphicsContext.saveGraphicsState()
+        bodyPath.addClip()
+        paint(neutralFill.withAlpha(backingAlpha), in: body)
+        NSGraphicsContext.restoreGraphicsState()
+        NSGraphicsContext.saveGraphicsState()
+        capPath.addClip()
+        paint(dim, in: cap)
+        NSGraphicsContext.restoreGraphicsState()
 
-        if layer != .chrome {
-            NSGraphicsContext.saveGraphicsState()
-            bodyPath.addClip()
-            NSBezierPath(rect: NSRect(
-                x: body.minX,
-                y: body.minY,
-                width: body.width * clamped,
-                height: body.height
-            )).addClip()
-            paintLevelAndSlice(
-                fill: fill,
-                slice: slice,
-                span: body,
-                charged: NSRect(x: body.minX, y: body.minY, width: body.width * clamped, height: body.height)
-            )
-            NSGraphicsContext.restoreGraphicsState()
-        }
+        NSGraphicsContext.saveGraphicsState()
+        bodyPath.addClip()
+        NSBezierPath(rect: NSRect(
+            x: body.minX,
+            y: body.minY,
+            width: body.width * clamped,
+            height: body.height
+        )).addClip()
+        paintLevelAndSlice(
+            fill: fill,
+            slice: slice,
+            span: body,
+            charged: NSRect(x: body.minX, y: body.minY, width: body.width * clamped, height: body.height)
+        )
+        NSGraphicsContext.restoreGraphicsState()
 
         // Template rendering blends anti-aliased edges; cut the gap so the terminal stays detached.
-        if layer != .charge {
-            let gap = NSRect(
-                x: body.maxX,
-                y: 0,
-                width: max(0, cap.minX - body.maxX),
-                height: max(body.maxY, cap.maxY) + 2
-            )
-            if gap.width > 0 {
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current?.compositingOperation = .destinationOut
-                NSColor.black.setFill()
-                gap.fill()
-                NSGraphicsContext.restoreGraphicsState()
-            }
+        let gap = NSRect(
+            x: body.maxX,
+            y: 0,
+            width: max(0, cap.minX - body.maxX),
+            height: max(body.maxY, cap.maxY) + 2
+        )
+        if gap.width > 0 {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current?.compositingOperation = .destinationOut
+            NSColor.black.setFill()
+            gap.fill()
+            NSGraphicsContext.restoreGraphicsState()
         }
     }
 
@@ -486,10 +488,9 @@ enum MenuBarBatteryRenderer {
         percent: CGFloat,
         fill: MenuBarResolvedFill,
         slice: MenuBarChargeSlice?,
-        neutralFill: MenuBarResolvedFill,
-        layer: Layer
+        neutralFill: MenuBarResolvedFill
     ) {
-        if layer != .chrome, percent > 0 {
+        if percent > 0 {
             NSGraphicsContext.saveGraphicsState()
             let charged = body.insetBy(dx: 2, dy: 2)
             var strip = charged
@@ -498,10 +499,8 @@ enum MenuBarBatteryRenderer {
             paintLevelAndSlice(fill: fill, slice: slice, span: charged, charged: strip)
             NSGraphicsContext.restoreGraphicsState()
         }
-        if layer != .charge {
-            paintOutline(in: body, fill: neutralFill)
-            paintTemplate(named: "MenuBarBatteryCap", in: cap, fill: neutralFill)
-        }
+        paintOutline(in: body, fill: neutralFill)
+        paintTemplate(named: "MenuBarBatteryCap", in: cap, fill: neutralFill)
     }
 
     /// A 1pt inside stroke at half opacity, like the native frame.
@@ -636,11 +635,6 @@ enum MenuBarBatteryRenderer {
         let rect = outlinedChargeMarkRect(in: box, compact: compact)
         NSImage(named: "MenuBarBatteryBoltMask")?.draw(in: rect, from: .zero, operation: .destinationOut, fraction: 1)
         paintTemplate(named: "MenuBarBatteryBolt", in: rect, fill: fill)
-    }
-
-    private static func punchOutlinedChargeMark(in box: NSRect, compact: Bool) {
-        let rect = outlinedChargeMarkRect(in: box, compact: compact)
-        NSImage(named: "MenuBarBatteryBoltMask")?.draw(in: rect, from: .zero, operation: .destinationOut, fraction: 1)
     }
 
     private static func outlinedChargeMarkRect(in box: NSRect, compact: Bool) -> NSRect {

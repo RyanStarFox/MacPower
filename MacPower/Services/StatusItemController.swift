@@ -21,11 +21,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
     private var lastTooltip: String?
     private var isRefreshingIcon = false
     private var isShowingStatusMenu = false
-    /// Colored charge sits above template chrome so the empty frame still tracks the menu bar.
-    private var chargeOverlay: PassthroughImageView?
-    /// Inactive-screen menu bars dim template images; the colored overlay must follow.
-    private var menuBarFocusObservers: [NSObjectProtocol] = []
-    private var lastMenuBarEmphasized: Bool?
     /// Clicks outside a menu-bar popover never reach this accessory app, so
     /// `.transient` alone leaves the panel up until the status item is clicked again.
     private var outsideClickMonitors: [Any] = []
@@ -112,73 +107,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
                 self.refreshIcon()
             }
         }
-        installMenuBarFocusObservers()
         refreshIcon(force: true)
-    }
-
-    private func installMenuBarFocusObservers() {
-        let center = NotificationCenter.default
-        let names: [Notification.Name] = [
-            NSWindow.didBecomeKeyNotification,
-            NSWindow.didResignKeyNotification,
-            NSApplication.didBecomeActiveNotification,
-            NSApplication.didResignActiveNotification,
-            NSApplication.didChangeScreenParametersNotification,
-        ]
-        for name in names {
-            menuBarFocusObservers.append(
-                center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    Task { @MainActor in self?.refreshIconIfMenuBarFocusChanged() }
-                }
-            )
-        }
-        menuBarFocusObservers.append(
-            NSWorkspace.shared.notificationCenter.addObserver(
-                forName: NSWorkspace.activeSpaceDidChangeNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in self?.refreshIconIfMenuBarFocusChanged() }
-            }
-        )
-    }
-
-    /// Template chrome is dimmed by AppKit on an inactive-display menu bar; the
-    /// non-template charge overlay is not. Measured ~0.34 alpha of `#FFD702` over
-    /// the menu-bar teal lands near the system's muted olive (`#7A9B7A`).
-    private var isStatusItemMenuBarEmphasized: Bool {
-        guard NSScreen.screens.count > 1 else { return true }
-        guard let itemScreen = statusItemScreen else { return true }
-        let focusScreen = NSApp.keyWindow?.screen
-            ?? NSApp.mainWindow?.screen
-            ?? NSApp.orderedWindows.first(where: \.isKeyWindow)?.screen
-            ?? NSApp.orderedWindows.first(where: { $0.isVisible && $0.canBecomeKey })?.screen
-        guard let focusScreen else { return itemScreen == NSScreen.main }
-        return itemScreen == focusScreen
-    }
-
-    private var statusItemScreen: NSScreen? {
-        if let screen = statusItem.button?.window?.screen { return screen }
-        guard let button = statusItem.button, let window = button.window else { return NSScreen.main }
-        let screenRect = window.convertToScreen(button.convert(button.bounds, to: nil))
-        let point = NSPoint(x: screenRect.midX, y: screenRect.midY)
-        return NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
-    }
-
-    private func refreshIconIfMenuBarFocusChanged() {
-        let emphasized = isStatusItemMenuBarEmphasized
-        guard emphasized != lastMenuBarEmphasized else {
-            syncChargeOverlayDimming()
-            return
-        }
-        refreshIcon(force: true)
-    }
-
-    private func syncChargeOverlayDimming() {
-        guard let overlay = chargeOverlay, !overlay.isHidden else { return }
-        // Alpha is baked into the charge bitmap when dimmed; keep the view opaque.
-        overlay.alphaValue = 1
-        overlay.layer?.opacity = 1
     }
 
     func applyLocalization() {
@@ -221,39 +150,31 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         let appearance = button.effectiveAppearance
         let key = MenuBarIconKey(appState)
         let appearanceName = appearance.name
-        let emphasized = isStatusItemMenuBarEmphasized
         if !force,
            key == lastRenderedKey,
-           appearanceName == lastAppearanceName,
-           emphasized == lastMenuBarEmphasized {
+           appearanceName == lastAppearanceName {
             return
         }
 
         isRefreshingIcon = true
         defer { isRefreshingIcon = false }
 
-        var paint = appState.menuBarPaint(appearance: appearance)
-        // Bake inactive-menu-bar dimming into the charge layer (view alpha is unreliable
-        // on wantsLayer status-item overlays and was leaving us bright lemon/cream).
-        if !emphasized, !paint.fill.isTemplate {
-            paint.fill = paint.fill.withAlpha(0.34)
-        }
-        if !emphasized, let slice = paint.slice, !slice.fill.isTemplate {
-            paint.slice?.fill = slice.fill.withAlpha(0.34)
-        }
-        let content = MenuBarBatteryRenderer.statusItemContent(
+        let settings = appState.settings
+        button.image = MenuBarBatteryRenderer.statusItemImage(
             snapshot: appState.snapshot,
-            style: appState.settings.iconStyle,
-            fill: paint.fill,
-            slice: paint.slice,
+            style: settings.iconStyle,
+            tint: settings.menuBarTint,
+            lowPowerOn: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            lowPowerIcon: settings.menuBarLowPowerIcon,
+            lowPowerShare: settings.menuBarLowPowerShare,
+            lowPowerBasis: settings.menuBarLowPowerBasis,
+            lowPowerSide: settings.menuBarLowPowerSide,
             appearance: appearance,
-            showChargeGlyphs: appState.settings.showChargeGlyphs
+            showChargeGlyphs: settings.showChargeGlyphs
         )
-        button.image = content.chrome
-        lastMenuBarEmphasized = emphasized
 
         let title: String
-        if appState.settings.digitPlacement == .beside {
+        if settings.digitPlacement == .beside {
             title = " \(Int(appState.snapshot.percent.rounded()))%"
         } else {
             title = ""
@@ -262,8 +183,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             button.title = title
             lastTitle = title
         }
-
-        syncChargeOverlay(on: button, charge: content.charge)
 
         let tip = tooltip
         if tip != lastTooltip {
@@ -612,41 +531,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         button.layer?.masksToBounds = true
     }
 
-    private func syncChargeOverlay(on button: NSStatusBarButton, charge: NSImage?) {
-        guard let charge else {
-            chargeOverlay?.isHidden = true
-            chargeOverlay?.image = nil
-            return
-        }
-        let overlay = chargeOverlay ?? {
-            let view = PassthroughImageView()
-            view.imageScaling = .scaleNone
-            view.wantsLayer = true
-            button.addSubview(view)
-            chargeOverlay = view
-            return view
-        }()
-        overlay.image = charge
-        overlay.isHidden = false
-        button.layoutSubtreeIfNeeded()
-        let size = charge.size
-        if let cell = button.cell as? NSButtonCell {
-            let imageRect = cell.imageRect(forBounds: button.bounds)
-            if imageRect.width > 0, imageRect.height > 0 {
-                overlay.frame = imageRect
-                syncChargeOverlayDimming()
-                return
-            }
-        }
-        overlay.frame = NSRect(
-            x: ((button.bounds.width - size.width) / 2).rounded(.towardZero),
-            y: ((button.bounds.height - size.height) / 2).rounded(.towardZero),
-            width: size.width,
-            height: size.height
-        )
-        syncChargeOverlayDimming()
-    }
-
     private func legacyHighlightColor(for button: NSStatusBarButton) -> NSColor {
         var color = NSColor.selectedContentBackgroundColor
         button.effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -694,9 +578,4 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         guard delta > 0.5 else { return }
         window.setFrame(window.frame.offsetBy(dx: 0, dy: delta), display: true, animate: false)
     }
-}
-
-/// Lets clicks fall through to the status-item button.
-private final class PassthroughImageView: NSImageView {
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
