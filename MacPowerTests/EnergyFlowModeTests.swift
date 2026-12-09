@@ -1011,8 +1011,9 @@ final class MenuBarTintTests: XCTestCase {
         ])
         let red = MenuBarTintSwatch.systemRed.paintNSColor(appearance: appearance)
         let yellow = MenuBarTintSwatch.systemYellow.paintNSColor(appearance: appearance)
+        // `.onBattery` only tints while discharging, so charging would stay the template black.
         let level = scheme.iconPaint(
-            percent: 30, flowMode: .charging, appearance: appearance,
+            percent: 30, flowMode: .discharging, appearance: appearance,
             lowPowerOn: true, mode: .level, sharePercent: 20, basis: .ofCharge, side: .left
         )
         XCTAssertEqual(level.fill.left, red)
@@ -1026,7 +1027,9 @@ final class MenuBarTintTests: XCTestCase {
             percent: 50, flowMode: .discharging, appearance: appearance,
             lowPowerOn: true, mode: .blend, sharePercent: 20, basis: .fixed, side: .right
         )
-        XCTAssertTrue(blend.fill.isTemplate)
+        // A blend over a template level is drawn as the menu-bar label color, not left as a template.
+        XCTAssertFalse(blend.fill.isTemplate)
+        XCTAssertEqual(blend.fill.left, MenuBarTintSwatch.menuBar.paintNSColor(appearance: appearance))
         XCTAssertEqual(blend.slice?.fraction ?? 0, 0.4, accuracy: 0.001)
         XCTAssertEqual(blend.slice?.fromLeft, false)
         let off = scheme.iconPaint(
