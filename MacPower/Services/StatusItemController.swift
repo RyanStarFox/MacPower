@@ -351,14 +351,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
 
     private var popoverWidth: CGFloat {
         guard appState.settings.showStatusRings,
-              appState.settings.displayedRingRows(seen: appState.bluetoothDevices).contains(where: { !$0.isEmpty })
+              appState.settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices).contains(where: { !$0.isEmpty })
         else { return PopoverLayout.width }
         let settings = appState.settings
         let includesSettings = settings.settingsButtonPlacement.drawsRingGear(
             host: settings.settingsButtonHost,
             ringsVisible: true
         )
-        var counts = settings.displayedRingRows(seen: appState.bluetoothDevices).map(\.count)
+        var counts = settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices).map(\.count)
         if includesSettings {
             if counts.isEmpty { counts = [1] } else { counts[counts.count - 1] += 1 }
         }

@@ -92,7 +92,8 @@ struct PopoverRootView: View {
 
     private var showsRingBlock: Bool {
         appState.settings.showStatusRings
-            && appState.settings.displayedRingRows(seen: appState.bluetoothDevices).contains { !$0.isEmpty }
+            && (appState.mobileNeedsTrust
+                || appState.settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices).contains { !$0.isEmpty })
     }
 
     private func compactPopoverEntries(_ entries: [PopoverEntry], showRings: Bool) -> [PopoverEntry] {
@@ -116,7 +117,7 @@ struct PopoverRootView: View {
     }
 
     private var ringRowCounts: [Int] {
-        var counts = appState.settings.displayedRingRows(seen: appState.bluetoothDevices).map(\.count)
+        var counts = appState.settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices).map(\.count)
         if settingsGearInRings {
             if counts.isEmpty { counts = [1] } else { counts[counts.count - 1] += 1 }
         }
@@ -275,8 +276,23 @@ struct PopoverRootView: View {
     }
 
     private var ringsHeader: some View {
-        let rows = appState.settings.displayedRingRows(seen: appState.bluetoothDevices)
-        return RingHeaderLayout(rowCounts: ringRowCounts) {
+        let rows = appState.settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices)
+        return VStack(alignment: .leading, spacing: 8) {
+            if rows.contains(where: { !$0.isEmpty }) {
+                ringGrid(rows)
+            }
+            if appState.mobileNeedsTrust {
+                Text("ring.mobile.trust")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func ringGrid(_ rows: [[RingItem]]) -> some View {
+        RingHeaderLayout(rowCounts: ringRowCounts) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 ForEach(row) { item in
                     RingItemCell(appState: appState, item: item)

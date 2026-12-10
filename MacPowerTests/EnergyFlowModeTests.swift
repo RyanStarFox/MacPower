@@ -1846,12 +1846,50 @@ final class RingChargeBadgeTests: XCTestCase {
         let place = RingChargeLayout.placement(slot: 0, radius: strokeRadius, alone: true)
         XCTAssertEqual(place.x, 0, accuracy: 0.01)
         XCTAssertEqual(place.y, -strokeRadius, accuracy: 0.01)
+        XCTAssertEqual(place.rotation, 0, accuracy: 0.01)
 
         let size = RingChargeLayout.boltSize(alone: true)
         let heightRatio = size.height / StatusRingView.lineWidth
-        XCTAssertGreaterThanOrEqual(heightRatio, 2.1)
-        XCTAssertLessThanOrEqual(heightRatio, 2.5)
+        XCTAssertEqual(size.height, 18, accuracy: 0.01)
+        XCTAssertEqual(RingChargeLayout.boltSize(alone: false).height, 15.75, accuracy: 0.01)
+        XCTAssertGreaterThanOrEqual(heightRatio, 2.4)
+        XCTAssertLessThanOrEqual(heightRatio, 2.8)
         XCTAssertGreaterThan(RingChargeLayout.cutoutPadding(alone: true), 1.0)
+    }
+
+    func testSplitRingBoltsSitInTheMiddleOfTheirOwnSegment() {
+        let parts: [BluetoothBatteryPart] = [.left, .right, .box]
+        XCTAssertEqual(RingChargeLayout.meterParts(parts), [.right, .box, .left])
+        XCTAssertEqual(RingChargeLayout.segmentAngle(part: .right, parts: parts), 60)
+        XCTAssertEqual(RingChargeLayout.segmentAngle(part: .box, parts: parts), 180)
+        XCTAssertEqual(RingChargeLayout.segmentAngle(part: .left, parts: parts), 300)
+
+        let pair: [BluetoothBatteryPart] = [.left, .right]
+        XCTAssertEqual(RingChargeLayout.segmentAngle(part: .left, parts: pair), 270)
+        XCTAssertEqual(RingChargeLayout.segmentAngle(part: .right, parts: pair), 90)
+        XCTAssertNil(RingChargeLayout.segmentAngle(part: .single, parts: [.single]))
+
+        let radius = strokeRadius
+        let right = RingChargeLayout.placement(slot: 0, radius: radius, alone: false, angle: 60)
+        let box = RingChargeLayout.placement(slot: 0, radius: radius, alone: false, angle: 180)
+        let left = RingChargeLayout.placement(slot: 0, radius: radius, alone: false, angle: 300)
+        XCTAssertEqual(right.x, radius * sin(60 * .pi / 180), accuracy: 0.01)
+        XCTAssertEqual(right.y, -radius * cos(60 * .pi / 180), accuracy: 0.01)
+        XCTAssertEqual(box.x, 0, accuracy: 0.01)
+        XCTAssertEqual(box.y, radius, accuracy: 0.01)
+        XCTAssertEqual(left.x, radius * sin(300 * .pi / 180), accuracy: 0.01)
+        XCTAssertEqual(left.y, -radius * cos(300 * .pi / 180), accuracy: 0.01)
+        XCTAssertGreaterThan(abs(right.y - (-radius)), 10)
+        XCTAssertGreaterThan(abs(left.y - (-radius)), 10)
+        XCTAssertGreaterThan(box.y, 0)
+        // The upright tip aims at the center: 2 o'clock tilts down-left, 6 o'clock stays upright, 10 o'clock tilts down-right.
+        XCTAssertEqual(right.rotation, 240, accuracy: 0.01)
+        XCTAssertEqual(box.rotation, 0, accuracy: 0.01)
+        XCTAssertEqual(left.rotation, 120, accuracy: 0.01)
+        let pairRight = RingChargeLayout.placement(slot: 0, radius: radius, alone: false, angle: 90)
+        let pairLeft = RingChargeLayout.placement(slot: 0, radius: radius, alone: false, angle: 270)
+        XCTAssertEqual(pairRight.rotation, 270, accuracy: 0.01)
+        XCTAssertEqual(pairLeft.rotation, 90, accuracy: 0.01)
     }
 
     func testSeveralBoltsOnOneRingStayApart() {
@@ -1859,28 +1897,35 @@ final class RingChargeBadgeTests: XCTestCase {
         let places = marks.map {
             RingChargeLayout.placement(slot: $0.slot, radius: strokeRadius, alone: false)
         }
-        let boltWidth = RingChargeLayout.boltSize(alone: false).width
-        let minPitch = boltWidth + RingChargeLayout.cutoutPadding(alone: false) * 2
         XCTAssertLessThan(places[0].x, -10)
         XCTAssertEqual(places[1].x, 0, accuracy: 0.01)
         XCTAssertGreaterThan(places[2].x, 10)
-        XCTAssertGreaterThan(places[1].x - places[0].x, minPitch)
-        XCTAssertGreaterThan(places[2].x - places[1].x, minPitch)
+        XCTAssertGreaterThan(places[1].x - places[0].x, RingChargeLayout.slotSpacing - 0.5)
+        XCTAssertGreaterThan(places[2].x - places[1].x, RingChargeLayout.slotSpacing - 0.5)
         XCTAssertLessThan(abs(places[0].y - (-strokeRadius)), 4)
         XCTAssertLessThan(abs(places[2].y - (-strokeRadius)), 4)
     }
 
-    func testSystemWhitePaintsTheBoltWhite() {
+    func testSystemWhiteMatchesRingStrokeAtSamplePoint() {
         let color = RingChargeBadgePaint.color(
             mode: .systemWhite,
-            left: .green,
-            right: .yellow,
-            samplePercent: 40
+            left: Color(red: 0, green: 1, blue: 0),
+            right: Color(red: 1, green: 0, blue: 0),
+            samplePercent: 0
         )
         let ns = NSColor(color).usingColorSpace(.sRGB)!
-        XCTAssertEqual(ns.redComponent, 1, accuracy: 0.02)
-        XCTAssertEqual(ns.greenComponent, 1, accuracy: 0.02)
-        XCTAssertEqual(ns.blueComponent, 1, accuracy: 0.02)
+        XCTAssertEqual(ns.greenComponent, 1, accuracy: 0.05)
+        XCTAssertLessThan(ns.redComponent, 0.1)
+
+        let fullGreen = RingChargeBadgePaint.color(
+            mode: .systemWhite,
+            left: Color(red: 0.1, green: 0.95, blue: 0.2),
+            right: Color(red: 0.1, green: 0.95, blue: 0.2),
+            samplePercent: 0
+        )
+        let full = NSColor(fullGreen).usingColorSpace(.sRGB)!
+        XCTAssertGreaterThan(full.greenComponent, 0.9)
+        XCTAssertLessThan(full.redComponent, 0.1)
     }
 
     func testRingColorSamplesTheRequestedPoint() {

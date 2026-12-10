@@ -15619,6 +15619,70 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "先在系統設定的「藍牙」裡連上耳機。然後在這份圓環列表裡點「加入裝置」，選中系統已經讀到電量的那一副。左耳、右耳和盒子可以合成一個圓環，也可以分開。" } }
       }
     },
+    "settings.rings.appleDevices": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "iPhone, iPad und Apple Watch" } },
+        "en": { "stringUnit": { "state": "translated", "value": "iPhone, iPad, and Apple Watch" } },
+        "es": { "stringUnit": { "state": "translated", "value": "iPhone, iPad y Apple Watch" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "iPhone, iPad et Apple Watch" } },
+        "it": { "stringUnit": { "state": "translated", "value": "iPhone, iPad e Apple Watch" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "iPhone、iPad、Apple Watch" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "iPhone, iPad, Apple Watch" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "iPhone, iPad e Apple Watch" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "iPhone, iPad и Apple Watch" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "iPhone、iPad 和 Apple Watch" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "iPhone、iPad 和 Apple Watch" } }
+      }
+    },
+    "settings.rings.appleDevices.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "iPhone und Apple Watch erscheinen von selbst, sobald dieser Mac vertraut ist. iPhone per Kabel verbinden und auf Vertrauen tippen. Die Watch wird über dieses iPhone gelesen. Dieselbe Apple-ID reicht nicht." } },
+        "en": { "stringUnit": { "state": "translated", "value": "iPhone, iPad, iPod touch, Apple Vision Pro, and Apple Watch appear on their own once this Mac is trusted. Connect with a cable and tap Trust. They use the same battery reading, and a device appears only when the system reports a percentage. The Watch is read through the iPhone it is paired with. The same Apple ID is not enough." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El iPhone y el Apple Watch aparecen solos cuando este Mac es de confianza. Conecta el iPhone con un cable y pulsa Confiar. El Watch se lee a través de ese iPhone. La misma cuenta de Apple no basta." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "L’iPhone et l’Apple Watch apparaissent seuls une fois ce Mac approuvé. Branche l’iPhone avec un câble et touche Se fier. La Watch est lue via cet iPhone. Le même identifiant Apple ne suffit pas." } },
+        "it": { "stringUnit": { "state": "translated", "value": "iPhone e Apple Watch compaiono da soli quando questo Mac è considerato attendibile. Collega l’iPhone con un cavo e tocca Autorizza. Il Watch si legge tramite quell’iPhone. Lo stesso ID Apple non basta." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "この Mac が信頼されると、iPhone と Apple Watch は自分で並びます。ケーブルで iPhone を接続し、「信頼」をタップします。Watch はその iPhone 経由で読みます。同じ Apple ID だけでは足りません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 Mac을 신뢰하면 iPhone과 Apple Watch가 저절로 나타납니다. 케이블로 iPhone을 연결하고 신뢰를 누르세요. Watch는 그 iPhone을 통해 읽습니다. 같은 Apple ID만으로는 부족합니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "O iPhone e o Apple Watch aparecem sozinhos quando este Mac é confiável. Conecte o iPhone com um cabo e toque em Confiar. O Watch é lido por esse iPhone. A mesma Conta Apple não basta." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "iPhone и Apple Watch появляются сами, когда этот Mac получил доверие. Подключите iPhone кабелем и нажмите «Доверять». Часы читаются через этот iPhone. Одного Apple ID недостаточно." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这台 Mac 被信任之后，iPhone、iPad、iPod touch、Apple Vision Pro 和 Apple Watch 会自己出现在圆环上。用数据线连上，在设备上点「信任」。它们读的是同一组电量，系统给出百分比才会出现。手表电量从跟它配对的那台 iPhone 读出。只登录同一个 Apple ID 不够。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這台 Mac 被信任之後，iPhone、iPad、iPod touch、Apple Vision Pro 和 Apple Watch 會自己出現在圓環上。用傳輸線連上，在裝置上點「信任」。它們讀的是同一組電量，系統給出百分比才會出現。手錶電量從跟它配對的那台 iPhone 讀出。只登入同一個 Apple ID 不夠。" } }
+      }
+    },
+    "tutorial.rings.appleDevices": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Der Akkustand von iPhone und Apple Watch kommt nicht über Bluetooth. Schließe das iPhone mit einem Kabel an diesen Mac an und tippe auf dem iPhone auf Vertrauen. Ohne Kabel geht es danach nur, wenn „Diesen iPhone bei WLAN-Verbindung zeigen“ auf diesem Mac schon eingeschaltet war. Die Watch koppelt sich nicht mit dem Mac. Ihr Stand kommt von dem iPhone, mit dem sie gekoppelt ist. Dieselbe Apple-ID oder Handoff reicht nicht. Solange dieser Mac nicht vertraut ist, erscheint kein Prozentwert, und der Bereich bittet darum, diesem Mac zu vertrauen." } },
+        "en": { "stringUnit": { "state": "translated", "value": "iPhone, iPad, iPod touch, Apple Vision Pro, and Apple Watch battery is not read over Bluetooth. Connect the device to this Mac with a cable and tap Trust. They use the same battery reading, and a device appears only when the system reports a percentage. After that, the level can still be read with the cable unplugged only if the matching Show on Wi-Fi option was already turned on for this Mac. The Watch does not pair with the Mac. Its battery comes from the iPhone it is paired with. The same Apple ID, or Handoff, is not enough. Until this Mac is trusted, no percentage is shown, and the panel asks you to trust this Mac." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La batería del iPhone y del Apple Watch no se lee por Bluetooth. Conecta el iPhone a este Mac con un cable y pulsa Confiar en el iPhone. Después, sin cable, solo se lee si en este Mac ya estaba activado Mostrar este iPhone cuando está en Wi-Fi. El Watch no se empareja con el Mac. Su batería sale del iPhone con el que está emparejado. La misma cuenta de Apple, o Handoff, no basta. Hasta que este Mac sea de confianza no hay porcentaje, y el panel pide confiar en este Mac." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La batterie de l’iPhone et de l’Apple Watch ne passe pas par le Bluetooth. Branche l’iPhone à ce Mac avec un câble et touche Se fier sur l’iPhone. Ensuite, sans câble, la lecture ne continue que si Afficher cet iPhone lorsque connecté au Wi-Fi était déjà activé sur ce Mac. La Watch ne s’appaire pas au Mac. Sa batterie vient de l’iPhone auquel elle est appariée. Le même identifiant Apple, ou Handoff, ne suffit pas. Tant que ce Mac n’est pas approuvé, aucun pourcentage ne s’affiche, et le panneau demande d’approuver ce Mac." } },
+        "it": { "stringUnit": { "state": "translated", "value": "La batteria di iPhone e Apple Watch non passa dal Bluetooth. Collega l’iPhone a questo Mac con un cavo e tocca Autorizza sull’iPhone. Poi, senza cavo, la lettura continua solo se Mostra questo iPhone quando è connesso al Wi-Fi era già attivo su questo Mac. Il Watch non si abbina al Mac. La sua batteria arriva dall’iPhone a cui è abbinato. Lo stesso ID Apple, o Handoff, non basta. Finché questo Mac non è attendibile non compare una percentuale, e il pannello chiede di autorizzare questo Mac." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "iPhone と Apple Watch の電池は Bluetooth では読みません。ケーブルで iPhone をこの Mac に接続し、iPhone で「信頼」をタップします。そのあとケーブルを外しても読めるのは、この Mac で「Wi-Fi 接続時にこの iPhone を表示」がすでにオンのときだけです。Watch は Mac とペアリングしません。電池はペアリングしている iPhone から読みます。同じ Apple ID や Handoff だけでは足りません。この Mac が信頼されるまではパーセントを出さず、パネルがこの Mac を信頼するよう知らせます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "iPhone과 Apple Watch 배터리는 Bluetooth로 읽지 않습니다. 케이블로 iPhone을 이 Mac에 연결하고 iPhone에서 신뢰를 누르세요. 그 다음 케이블을 빼도 읽히려면, 이 Mac에서 Wi-Fi에 연결되면 이 iPhone 표시가 이미 켜져 있어야 합니다. Watch는 Mac과 페어링하지 않습니다. 배터리는 페어링된 iPhone을 통해 읽습니다. 같은 Apple ID나 Handoff만으로는 부족합니다. 이 Mac을 신뢰하기 전에는 퍼센트가 나오지 않고, 패널이 이 Mac을 신뢰하라고 알립니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A bateria do iPhone e do Apple Watch não é lida por Bluetooth. Conecte o iPhone a este Mac com um cabo e toque em Confiar no iPhone. Depois, sem o cabo, a leitura continua só se Mostrar este iPhone quando estiver no Wi-Fi já estava ligado neste Mac. O Watch não emparelha com o Mac. A bateria vem do iPhone com o qual ele está emparelhado. A mesma Conta Apple, ou o Handoff, não basta. Enquanto este Mac não for confiável, não aparece porcentagem, e o painel pede para confiar neste Mac." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Заряд iPhone и Apple Watch не читается по Bluetooth. Подключите iPhone к этому Mac кабелем и нажмите «Доверять» на iPhone. Без кабеля чтение продолжится только если на этом Mac уже включено «Показывать этот iPhone при подключении к Wi-Fi». Часы не создают пару с Mac. Их заряд приходит с iPhone, с которым они в паре. Одного Apple ID или Handoff недостаточно. Пока этот Mac не получил доверие, процент не показывается, а панель просит доверять этому Mac." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "iPhone、iPad、iPod touch、Apple Vision Pro 和 Apple Watch 的电量不走蓝牙。用数据线连到这台 Mac，在设备上点「信任」。它们读的是同一组电量，系统给出百分比才会出现。连过一次之后，只有这台 Mac 上已经开过对应的「在 Wi-Fi 下显示」，拔掉线才还能读到。手表不用和 Mac 配对，电量是从跟它配对的那台 iPhone 读出来的。只登录同一个 Apple ID，或者开了接力，都不够。还没信任这台 Mac 时不会显示百分比，面板会提示先在设备上信任这台 Mac。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "iPhone、iPad、iPod touch、Apple Vision Pro 和 Apple Watch 的電量不走藍牙。用傳輸線連到這台 Mac，在裝置上點「信任」。它們讀的是同一組電量，系統給出百分比才會出現。連過一次之後，只有這台 Mac 上已經開過對應的「在 Wi-Fi 上顯示」，拔掉線才還能讀到。手錶不用和 Mac 配對，電量是從跟它配對的那台 iPhone 讀出來的。只登入同一個 Apple ID，或者開了接力，都不夠。還沒信任這台 Mac 時不會顯示百分比，面板會提示先在裝置上信任這台 Mac。" } }
+      }
+    },
+    "ring.mobile.trust": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Dieses iPhone vertraut diesem Mac noch nicht. Mit einem Kabel verbinden und auf dem iPhone auf Vertrauen tippen. Dieselbe Apple-ID reicht nicht." } },
+        "en": { "stringUnit": { "state": "translated", "value": "This iPhone or iPad has not trusted this Mac yet. Connect it with a cable and tap Trust on the device. The same Apple ID is not enough." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Este iPhone todavía no confía en este Mac. Conéctalo con un cable y pulsa Confiar en el iPhone. La misma cuenta de Apple no basta." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Cet iPhone ne se fie pas encore à ce Mac. Branche-le avec un câble et touche Se fier sur l’iPhone. Le même identifiant Apple ne suffit pas." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Questo iPhone non ha ancora autorizzato questo Mac. Collegalo con un cavo e tocca Autorizza sull’iPhone. Lo stesso ID Apple non basta." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "この iPhone はまだこの Mac を信頼していません。ケーブルで接続し、iPhone で「信頼」をタップします。同じ Apple ID だけでは足りません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 iPhone은 아직 이 Mac을 신뢰하지 않습니다. 케이블로 연결하고 iPhone에서 신뢰를 누르세요. 같은 Apple ID만으로는 부족합니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Este iPhone ainda não confia neste Mac. Conecte com um cabo e toque em Confiar no iPhone. A mesma Conta Apple não basta." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Этот iPhone ещё не доверяет этому Mac. Подключите кабелем и нажмите «Доверять» на iPhone. Одного Apple ID недостаточно." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这台 iPhone 或 iPad 还没有信任这台 Mac。用数据线连上，在设备上点「信任」。只登录同一个 Apple ID 不够。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這台 iPhone 或 iPad 還沒有信任這台 Mac。用傳輸線連上，在裝置上點「信任」。只登入同一個 Apple ID 不夠。" } }
+      }
+    },
     "settings.rings.bluetooth.connectHint": {
       "extractionState": "manual",
       "localizations": {
@@ -19791,6 +19855,230 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Percent" } }
       }
     },
+    "settings.rings.bolt.charging": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "While charging" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "充电时" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "充電時" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "充電中" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "충전 중" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Pendant la charge" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Beim Laden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Al cargar" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Durante a carga" } },
+        "it": { "stringUnit": { "state": "translated", "value": "In carica" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "При зарядке" } }
+      }
+    },
+    "settings.rings.bolt.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "When full" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "充满时" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "充滿時" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "満充電" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "완충 시" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "À 100 %" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Bei voll" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Al 100 %" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Em 100%" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Al 100%" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "При 100 %" } }
+      }
+    },
+    "settings.rings.bolt.hidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hide" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "不出现" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "不出現" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "表示しない" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "숨기기" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Masquer" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Ausblenden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ocultar" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ocultar" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Nascondi" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Скрыть" } }
+      }
+    },
+    "settings.rings.bolt.black": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System black" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统黑" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統黑" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム黒" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 검정" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Noir système" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Systemschwarz" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Negro del sistema" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Preto do sistema" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Nero di sistema" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Системный чёрный" } }
+      }
+    },
+    "settings.rings.bolt.white": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统白" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統白" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム白" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 흰색" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Blanc système" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Systemweiß" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blanco del sistema" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Branco do sistema" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Bianco di sistema" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Системный белый" } }
+      }
+    },
+    "settings.rings.bolt.erase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Follow appearance" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "跟随系统深浅" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "跟隨系統深淺" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システムに合わせる" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 명암에 맞춤" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Selon l’apparence" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Nach Erscheinungsbild" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Según el sistema" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Conforme o sistema" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Secondo il sistema" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "По оформлению системы" } }
+      }
+    },
+    "settings.rings.bolt.green": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full green" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "满电绿" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "滿電綠" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "満充電の緑" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "완충 녹색" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vert plein" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Vollgrün" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Verde completo" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Verde cheio" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Verde pieno" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Зелёный при полной" } }
+      }
+    },
+    "settings.rings.bolt.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "自訂" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "カスタム" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "사용자 지정" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Personnalisé" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Eigene Farbe" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Personalizado" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Personalizado" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Personalizzato" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Свой цвет" } }
+      }
+    },
+    "settings.rings.bolt.customColor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Custom color" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "自定义颜色" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "自訂顏色" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "カスタムカラー" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "사용자 지정 색" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Couleur personnalisée" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Eigene Farbe" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Color personalizado" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Cor personalizada" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Colore personalizzato" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Свой цвет" } }
+      }
+    },
+    "settings.rings.fullCharge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Badge when full" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "满电时的充电标志" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "滿電時的充電標誌" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "満充電時の充電マーク" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "완충 시 충전 표시" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Badge à 100 %" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Zeichen bei voll" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Indicador al 100 %" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ícone com bateria cheia" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Segno a batteria piena" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Значок при 100 %" } }
+      }
+    },
+    "settings.rings.fullCharge.hidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Hide" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "不显示" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "不顯示" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "表示しない" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "숨기기" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Masquer" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Ausblenden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ocultar" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ocultar" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Nascondi" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Скрыть" } }
+      }
+    },
+    "settings.rings.fullCharge.white": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "System white" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统白" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統白" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム白" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 흰색" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Blanc système" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Systemweiß" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Blanco del sistema" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Branco do sistema" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Bianco di sistema" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Системный белый" } }
+      }
+    },
+    "settings.rings.fullCharge.green": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Full green" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "满电绿" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "滿電綠" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "満充電の緑" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "완충 녹색" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vert plein" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Vollgrün" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Verde completo" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Verde cheio" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Verde pieno" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Зелёный при полной" } }
+      }
+    },
+    "settings.rings.fullCharge.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Choose the bolt separately while charging and at 100%. System white is a white bolt. Follow appearance uses system black in Dark Mode and system white in Light Mode." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "充电时和充满时各选一种。系统白是白色闪电。跟随系统深浅是深色模式用系统黑，浅色模式用系统白。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "充電時和充滿時各選一種。系統白是白色閃電。跟隨系統深淺是深色模式用系統黑，淺色模式用系統白。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "充電中と満充電で別々に選べます。システム白は白い稲妻です。システムに合わせるは、ダークで黒、ライトで白です。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "충전 중과 100%일 때를 따로 고릅니다. 시스템 흰색은 흰 번개입니다. 시스템 명암에 맞추면 다크에서는 검정, 라이트에서는 흰색입니다." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Choix séparé pendant la charge et à 100 %. Le blanc système est un éclair blanc. Suivre l’apparence utilise le noir en mode sombre et le blanc en mode clair." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Getrennte Wahl beim Laden und bei 100 %. Systemweiß ist ein weißer Blitz. Nach Erscheinungsbild: schwarz im Dunkelmodus, weiß im Hellmodus." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige por separado al cargar y al 100 %. El blanco del sistema es un rayo blanco. Seguir el sistema usa negro en modo oscuro y blanco en modo claro." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Escolha separada durante a carga e em 100%. Branco do sistema é um raio branco. Seguir o sistema usa preto no modo escuro e branco no modo claro." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Scelta separata in carica e al 100%. Il bianco di sistema è un fulmine bianco. Seguire il sistema usa nero in modalità scura e bianco in modalità chiara." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отдельный выбор при зарядке и при 100 %. Системный белый — белая молния. По оформлению: чёрная в тёмном режиме и белая в светлом." } }
+      }
+    },
     "settings.rings.chargeBadge": {
       "extractionState": "manual",
       "localizations": {
@@ -19826,9 +20114,9 @@
     "settings.rings.chargeBadge.white": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "System white" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统白" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統白" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Match ring (system)" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "与圆环同色（系统）" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "與圓環同色（系統）" } },
         "ja": { "stringUnit": { "state": "translated", "value": "System white" } },
         "ko": { "stringUnit": { "state": "translated", "value": "System white" } },
         "fr": { "stringUnit": { "state": "translated", "value": "System white" } },

@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         let state = AppState()
         appState = state
+        BluetoothAccessoryChargingReader.prepareSession()
         statusItemController = StatusItemController(appState: state)
         state.onLanguageChange = { [weak statusItemController] in
             statusItemController?.applyLocalization()
