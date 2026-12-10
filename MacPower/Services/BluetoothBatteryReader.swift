@@ -4,13 +4,32 @@ import Foundation
 import IOBluetooth
 
 enum BluetoothBatteryReader {
-    static func load() -> [BluetoothSeenDevice] {
-        let profiler = parse(profilerJSON())
+    /// Fires on the main actor after the user grants Bluetooth access.
+    @MainActor
+    static var onAccessGranted: (() -> Void)?
+
+    /// Menu-bar apps do not get a Bluetooth prompt from reading `CBManager.authorization`.
+    /// Creating a central manager while the panel is open asks for access, which HFP
+    /// headsets need before `batteryPercentSingle` returns a value.
+    @MainActor
+    static func prepareAccess() {
+        guard CBManager.authorization == .notDetermined else { return }
+        BluetoothPermissionPrompt.shared.prepare()
+    }
+
+    static func load() async -> [BluetoothSeenDevice] {
+        let data = await Task.detached(priority: .utility) {
+            profilerJSON()
+        }.value
+        let profiler = parse(data)
         // Reading `IOBluetoothDevice` needs Bluetooth permission. Without the
         // usage string, TCC aborts the process; if access was denied, keep
         // profiler-only results.
         guard bluetoothReadsAllowed else { return profiler }
-        return merge(profiler: profiler, live: ioBluetoothDevices())
+        // IOBluetooth updates connection state on the main thread. A background
+        // read can keep a stale "disconnected" after the headset reconnects.
+        let live = await MainActor.run { ioBluetoothDevices() }
+        return merge(profiler: profiler, live: live)
     }
 
     /// `system_profiler` still supplies product / vendor / minor type. Many
@@ -46,21 +65,33 @@ enum BluetoothBatteryReader {
         for device in live {
             let key = normalizeAddress(device.address)
             if var existing = map[key] {
-                existing.connected = device.connected
+                // `system_profiler` is the connected list. IOBluetooth can report a
+                // headset as disconnected after a link callback even while it is
+                // still connected and still has a battery percent.
+                if device.connected { existing.connected = true }
                 if existing.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     existing.name = device.name
                 }
                 if existing.minorType == nil { existing.minorType = device.minorType }
                 if existing.productID == nil { existing.productID = device.productID }
                 if existing.vendorID == nil { existing.vendorID = device.vendorID }
-                for (part, level) in device.levels where existing.levels[part] == nil {
-                    existing.levels[part] = level
+                // A disconnected IOBluetooth device keeps its last percent forever.
+                // system_profiler drops that reading once the accessory is no longer
+                // nearby, which is what the Bluetooth menu does.
+                if device.connected || existing.connected {
+                    for (part, level) in device.levels where existing.levels[part] == nil {
+                        existing.levels[part] = level
+                    }
+                    existing.charging.formUnion(device.charging)
                 }
-                existing.charging.formUnion(device.charging)
                 map[key] = existing
             } else {
                 var copy = device
                 copy.address = key
+                if !copy.connected {
+                    copy.levels = [:]
+                    copy.charging = []
+                }
                 map[key] = copy
             }
         }
@@ -68,6 +99,28 @@ enum BluetoothBatteryReader {
         return map.values
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             .filter { seen.insert($0.address).inserted }
+    }
+
+    @MainActor
+    private final class BluetoothPermissionPrompt: NSObject, CBCentralManagerDelegate {
+        static let shared = BluetoothPermissionPrompt()
+        private var manager: CBCentralManager?
+
+        func prepare() {
+            guard manager == nil else { return }
+            manager = CBCentralManager(
+                delegate: self,
+                queue: .main,
+                options: [CBCentralManagerOptionShowPowerAlertKey: false]
+            )
+        }
+
+        nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
+            Task { @MainActor in
+                guard CBManager.authorization == .allowedAlways else { return }
+                BluetoothBatteryReader.onAccessGranted?()
+            }
+        }
     }
 
     private static var bluetoothReadsAllowed: Bool {

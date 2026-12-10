@@ -16214,17 +16214,17 @@
     "settings.rings.bluetooth.disconnected": {
       "extractionState": "manual",
       "localizations": {
-        "de": { "stringUnit": { "state": "translated", "value": "Wenn nicht verbunden" } },
-        "en": { "stringUnit": { "state": "translated", "value": "When disconnected" } },
-        "es": { "stringUnit": { "state": "translated", "value": "Si no está conectado" } },
-        "fr": { "stringUnit": { "state": "translated", "value": "Quand il est déconnecté" } },
-        "it": { "stringUnit": { "state": "translated", "value": "Quando è scollegato" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "未接続のとき" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "연결되지 않았을 때" } },
-        "pt-BR": { "stringUnit": { "state": "translated", "value": "Quando desconectado" } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Когда не подключено" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没连上时" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "沒連上時" } }
+        "de": { "stringUnit": { "state": "translated", "value": "Wenn der Ladestand unbekannt ist" } },
+        "en": { "stringUnit": { "state": "translated", "value": "When battery is unknown" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cuando no hay nivel de batería" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Quand le niveau est inconnu" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Quando il livello è sconosciuto" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "電池残量が不明なとき" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "배터리 잔량을 모를 때" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Quando a bateria é desconhecida" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Когда заряд неизвестен" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "读不到电量时" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "讀不到電量時" } }
       }
     },
     "settings.rings.bluetooth.hide": {

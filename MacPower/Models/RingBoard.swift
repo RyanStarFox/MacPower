@@ -456,7 +456,7 @@ enum HeadphoneModel: Equatable, Sendable {
         case .airpodsMax: return "airpods.max"
         case .airpods(let generation, _):
             return generation >= 4 ? "airpods.gen4" : (generation == 3 ? "airpods.gen3" : "airpods")
-        case .airpodsPro(let generation): return generation <= 1 ? "airpods.pro.gen1" : (generation >= 3 ? "airpods.pro.gen3" : "airpods.pro")
+        case .airpodsPro: return symbolName(part: .single)
         case .powerbeatsPro(let generation): return generation >= 2 ? "beats.powerbeats.pro.2" : "beats.powerbeats.pro"
         case .powerbeats3: return "beats.powerbeats3"
         case .powerbeats: return "beats.powerbeats"
@@ -599,6 +599,8 @@ enum HeadphoneModel: Equatable, Sendable {
         "2037": .airpods(generation: 5, artwork: "B868e.icns"),
         "200e": .airpodsPro(generation: 1),
         "2014": .airpodsPro(generation: 2),
+        "2024": .airpodsPro(generation: 2),
+        "2027": .airpodsPro(generation: 3),
         "200a": .airpodsMax
     ]
 
@@ -770,14 +772,16 @@ enum RingBoard {
 
     static func face(
         ring: BluetoothDisplayRing,
-        connected: Bool,
+        connected _: Bool,
         levels: [BluetoothBatteryPart: Int],
         charging: Set<BluetoothBatteryPart> = []
     ) -> BluetoothRingFace? {
         let wanted = BluetoothBatteryPart.ordered(ring.parts)
         guard !wanted.isEmpty else { return nil }
         let available = wanted.filter { levels[$0] != nil }
-        if !connected || available.isEmpty {
+        // A closed AirPods case is not a classic connection, but the system still
+        // reports a battery. Hide only when there is no reading at all.
+        if available.isEmpty {
             switch ring.whenDisconnected {
             case .hide:
                 return nil
