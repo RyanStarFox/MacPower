@@ -265,6 +265,16 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertNil(RingBoard.face(ring: box, connected: true, levels: live.levels))
     }
 
+    func testClosedCaseShowsBatteryWithoutAClassicConnection() {
+        let ring = BluetoothDisplayRing.make(parts: [.left, .right, .box])
+        let levels: [BluetoothBatteryPart: Int] = [.left: 83, .right: 82, .box: 64]
+        let face = RingBoard.face(ring: ring, connected: false, levels: levels)
+        XCTAssertEqual(face?.isPlaceholder, false)
+        XCTAssertEqual(face?.levels[.left], 83)
+        XCTAssertEqual(face?.levels[.box], 64)
+        XCTAssertNil(RingBoard.face(ring: ring, connected: false, levels: [:]))
+    }
+
     func testMergedRingCanHideOrKeepTheRemainingBud() {
         var merged = BluetoothDisplayRing.make(parts: [.left, .right])
         merged.whenIncomplete = .showRemaining
@@ -308,6 +318,10 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertEqual(
             HeadphoneModel.detect(name: "Headphones", productID: "0x2036").symbolName(part: .left),
             "airpods.gen4.left"
+        )
+        XCTAssertEqual(
+            HeadphoneModel.detect(name: "AirPods Pro", productID: "0x2014").symbolName(parts: [.left, .right, .box]),
+            "airpods.pro"
         )
         XCTAssertEqual(HeadphoneModel.detect(name: "AirPods Pro", productID: nil).symbolName(part: .left), "airpods.pro.left")
         XCTAssertEqual(HeadphoneModel.detect(name: "AirPods Pro", productID: nil).symbolName(part: .box), "airpods.pro.chargingcase.wireless")
@@ -436,6 +450,42 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertEqual(merged[0].levels[.single], 40)
         XCTAssertEqual(merged[0].productID, "0x1234")
         XCTAssertEqual(merged[0].minorType, "Headphones")
+    }
+
+    func testMergeKeepsProfilerConnectionWhenLiveLooksDisconnected() {
+        let profiler = BluetoothSeenDevice(
+            address: "AA:BB:CC:DD:EE:FF",
+            name: "Momentum 4",
+            connected: true,
+            levels: [:]
+        )
+        let live = BluetoothSeenDevice(
+            address: "AA:BB:CC:DD:EE:FF",
+            name: "Momentum 4",
+            connected: false,
+            levels: [.single: 80]
+        )
+        let merged = BluetoothBatteryReader.merge(profiler: [profiler], live: [live])
+        XCTAssertTrue(merged[0].connected)
+        XCTAssertEqual(merged[0].levels[.single], 80)
+    }
+
+    func testMergeDropsStaleLevelsWhenTheAccessoryIsAway() {
+        let profiler = BluetoothSeenDevice(
+            address: "AA:BB:CC:DD:EE:FF",
+            name: "AirPods Pro",
+            connected: false,
+            levels: [:]
+        )
+        let live = BluetoothSeenDevice(
+            address: "AA:BB:CC:DD:EE:FF",
+            name: "AirPods Pro",
+            connected: false,
+            levels: [.left: 100, .right: 100]
+        )
+        let merged = BluetoothBatteryReader.merge(profiler: [profiler], live: [live])
+        XCTAssertFalse(merged[0].connected)
+        XCTAssertTrue(merged[0].levels.isEmpty)
     }
 
     func testCommandRingReadsTheFirstNumber() {

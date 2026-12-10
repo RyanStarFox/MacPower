@@ -112,6 +112,9 @@ final class AppState {
         settings.onBluetoothDevicesChange = { [weak self] in
             self?.syncBluetoothMonitoring()
         }
+        BluetoothBatteryReader.onAccessGranted = { [weak self] in
+            Task { await self?.refreshBluetoothNow() }
+        }
         settings.onCommandRingsChange = { [weak self] in
             self?.syncCommandMonitoring()
         }
@@ -184,12 +187,11 @@ final class AppState {
     }
 
     func refreshBluetoothNow() async {
-        let next = await Task.detached(priority: .utility) {
-            BluetoothBatteryReader.load()
-        }.value
+        BluetoothBatteryReader.prepareAccess()
+        let next = await BluetoothBatteryReader.load()
         bluetoothDevices = next
         settings.refreshBluetoothNames(from: next)
-        for device in next where device.connected && !device.levels.isEmpty {
+        for device in next where !device.levels.isEmpty {
             settings.addBluetoothDevice(device)
         }
         onPopoverLayoutChange?()
