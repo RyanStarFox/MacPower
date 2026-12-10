@@ -2,6 +2,42 @@ import AppKit
 import CoreBluetooth
 import Foundation
 import IOBluetooth
+import IOKit.ps
+
+struct BluetoothLevelMemory: Equatable, Sendable {
+    var levels: [BluetoothBatteryPart: Int]
+    var charging: Set<BluetoothBatteryPart>
+    var at: Date
+}
+
+enum BluetoothLevelHold {
+    /// Headphones, keyboards, and other nearby accessories sometimes omit a battery for one sample.
+    /// Keep the last reading for a minute before the ring disappears.
+    static let grace: TimeInterval = 60
+
+    static func apply(
+        _ memory: inout [String: BluetoothLevelMemory],
+        to devices: [BluetoothSeenDevice],
+        now: Date
+    ) -> [BluetoothSeenDevice] {
+        let listed = Set(devices.map(\.address))
+        memory = memory.filter { listed.contains($0.key) || now.timeIntervalSince($0.value.at) < grace }
+        return devices.map { device in
+            var copy = device
+            if !copy.levels.isEmpty {
+                memory[copy.address] = BluetoothLevelMemory(levels: copy.levels, charging: copy.charging, at: now)
+                return copy
+            }
+            guard let kept = memory[copy.address], now.timeIntervalSince(kept.at) < grace else {
+                memory.removeValue(forKey: copy.address)
+                return copy
+            }
+            copy.levels = kept.levels
+            if copy.charging.isEmpty { copy.charging = kept.charging }
+            return copy
+        }
+    }
+}
 
 enum BluetoothBatteryReader {
     /// Fires on the main actor after the user grants Bluetooth access.
@@ -18,18 +54,34 @@ enum BluetoothBatteryReader {
     }
 
     static func load() async -> [BluetoothSeenDevice] {
+        async let profiler = profilerDevices()
+        let live = await MainActor.run { liveDevices() }
+        var merged = merge(profiler: await profiler, live: live)
+        let charging = await MainActor.run { accessoryCharging() }
+        merged = applyingAccessoryCharging(merged, chargingByAddress: charging)
+        return merged
+    }
+
+    /// Headset battery from `IOBluetoothDevice`. Momentum 4 and similar HFP
+    /// headsets put the percent here, not in `system_profiler`. This does not
+    /// wait for the profiler process or the accessory-manager scan.
+    @MainActor
+    static func liveDevices() -> [BluetoothSeenDevice] {
+        guard bluetoothReadsAllowed else { return [] }
+        return ioBluetoothDevices()
+    }
+
+    static func profilerDevices() async -> [BluetoothSeenDevice] {
         let data = await Task.detached(priority: .utility) {
             profilerJSON()
         }.value
-        let profiler = parse(data)
-        // Reading `IOBluetoothDevice` needs Bluetooth permission. Without the
-        // usage string, TCC aborts the process; if access was denied, keep
-        // profiler-only results.
-        guard bluetoothReadsAllowed else { return profiler }
-        // IOBluetooth updates connection state on the main thread. A background
-        // read can keep a stale "disconnected" after the headset reconnects.
-        let live = await MainActor.run { ioBluetoothDevices() }
-        return merge(profiler: profiler, live: live)
+        return parse(data)
+    }
+
+    @MainActor
+    static func accessoryCharging() -> [String: Set<BluetoothBatteryPart>] {
+        BluetoothAccessoryChargingReader.prepareSession()
+        return BluetoothAccessoryChargingReader.chargingByAddress()
     }
 
     /// `system_profiler` still supplies product / vendor / minor type. Many
@@ -51,6 +103,21 @@ enum BluetoothBatteryReader {
         process.waitUntilExit()
         guard process.terminationStatus == 0 else { return Data() }
         return data
+    }
+
+    /// Fills `charging` flags from the accessory-manager XPC reply. Profiler text
+    /// often omits “(Charging)” for nearby AirPods, but the system menu still shows bolts.
+    static func applyingAccessoryCharging(
+        _ devices: [BluetoothSeenDevice],
+        chargingByAddress: [String: Set<BluetoothBatteryPart>]
+    ) -> [BluetoothSeenDevice] {
+        guard !chargingByAddress.isEmpty else { return devices }
+        return devices.map { device in
+            guard let parts = chargingByAddress[device.address], !parts.isEmpty else { return device }
+            var copy = device
+            copy.charging.formUnion(parts)
+            return copy
+        }
     }
 
     /// Prefer profiler fields when both sources report the same part; fill
@@ -82,6 +149,11 @@ enum BluetoothBatteryReader {
                     for (part, level) in device.levels where existing.levels[part] == nil {
                         existing.levels[part] = level
                     }
+                    existing.charging.formUnion(device.charging)
+                }
+                // A closed case is not "connected", but IOBluetooth still reports which
+                // bud or the case is on a charger. Keep those flags.
+                if !device.charging.isEmpty {
                     existing.charging.formUnion(device.charging)
                 }
                 map[key] = existing
@@ -292,6 +364,292 @@ enum BluetoothBatteryReader {
             return false
         }
         return lower.contains("charging") || text.contains("充电") || text.contains("充電")
+    }
+
+    /// The system battery menu reads case charging from accessory power sources.
+    /// `system_profiler` often omits “(Charging)” on the case, and this macOS build
+    /// has no charging flag on `IOBluetoothDevice`.
+    static func powerSourceCharging(matching devices: [BluetoothSeenDevice]) -> [String: Set<BluetoothBatteryPart>] {
+        chargingByAddress(matching: devices, sources: accessoryPowerSources())
+    }
+
+    static func chargingByAddress(
+        matching devices: [BluetoothSeenDevice],
+        sources: [NSDictionary]
+    ) -> [String: Set<BluetoothBatteryPart>] {
+        var result: [String: Set<BluetoothBatteryPart>] = [:]
+        for source in flattenedPowerSources(sources) {
+            guard let part = source.part, source.onPower else { continue }
+            for device in devices where powerSource(source, matches: device) {
+                result[device.address, default: []].insert(part)
+            }
+        }
+        return result
+    }
+
+    private static func accessoryPowerSources() -> [NSDictionary] {
+        guard let raw = IOPSCopyPowerSourcesByType(4)?.takeRetainedValue() else { return [] }
+        return raw as? [NSDictionary] ?? []
+    }
+}
+
+@_silgen_name("IOPSCopyPowerSourcesByType")
+private func IOPSCopyPowerSourcesByType(_ type: Int32) -> Unmanaged<CFArray>?
+
+private struct AccessoryPowerPart {
+    var part: BluetoothBatteryPart?
+    var onPower: Bool
+    var productID: Int?
+    var names: [String]
+}
+
+private func flattenedPowerSources(_ sources: [NSDictionary]) -> [AccessoryPowerPart] {
+    var parts: [AccessoryPowerPart] = []
+    func visit(_ source: NSDictionary) {
+        let nested = source["Combined Parts"] as? [NSDictionary] ?? []
+        let identifier = source["Part Identifier"] as? String
+        if identifier != "Combined" || nested.isEmpty {
+            parts.append(AccessoryPowerPart(
+                part: powerPart(identifier),
+                onPower: powerSourceIsOnPower(source),
+                productID: powerProductID(source["Product ID"]),
+                names: [source["Name"] as? String, source["Part Name"] as? String].compactMap { $0 }
+            ))
+        }
+        nested.forEach(visit)
+    }
+    sources.forEach(visit)
+    return parts
+}
+
+private func powerPart(_ identifier: String?) -> BluetoothBatteryPart? {
+    switch identifier {
+    case "Case": .box
+    case "Left": .left
+    case "Right": .right
+    case "Single": .single
+    default: nil
+    }
+}
+
+private func powerSourceIsOnPower(_ source: NSDictionary) -> Bool {
+    if let charging = source["Is Charging"] as? NSNumber, charging.boolValue { return true }
+    return (source["Power Source State"] as? String) == "AC Power"
+}
+
+private func powerProductID(_ value: Any?) -> Int? {
+    if let number = value as? NSNumber {
+        let int = number.intValue
+        return int > 0 ? int : nil
+    }
+    if let text = value as? String { return powerProductID(text) }
+    return nil
+}
+
+private func powerProductID(_ text: String) -> Int? {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.lowercased().hasPrefix("0x"), let value = Int(trimmed.dropFirst(2), radix: 16), value > 0 {
+        return value
+    }
+    if let value = Int(trimmed), value > 0 { return value }
+    return nil
+}
+
+private func powerSource(_ source: AccessoryPowerPart, matches device: BluetoothSeenDevice) -> Bool {
+    let deviceProduct = device.productID.flatMap(powerProductID)
+    if let deviceProduct, let sourceProduct = source.productID, deviceProduct != sourceProduct {
+        return false
+    }
+    let deviceName = powerNameKey(device.name)
+    guard !deviceName.isEmpty else { return false }
+    return source.names.contains { powerNameMatches(device: deviceName, source: powerNameKey($0)) }
+}
+
+private func powerNameKey(_ name: String) -> String {
+    name.trimmingCharacters(in: .whitespacesAndNewlines)
+        .replacingOccurrences(of: "’", with: "'")
+        .replacingOccurrences(of: "‘", with: "'")
+}
+
+private func powerNameMatches(device: String, source: String) -> Bool {
+    if device == source { return true }
+    guard source.hasPrefix(device) else { return false }
+    guard let next = source.dropFirst(device.count).unicodeScalars.first else { return false }
+    let asciiWord = next.value <= 127
+        && (CharacterSet.alphanumerics.contains(next) || CharacterSet.whitespaces.contains(next))
+    return !asciiWord
+}
+
+// MARK: - Accessory charging (MobileBluetooth)
+
+enum BluetoothAccessoryChargingReader {
+    static let statusByteCount = 40
+
+    /// Parses `BTAccessoryManagerGetDeviceBatteryStatus`’s out-buffer.
+    static func parseStatusBuffer(_ bytes: [UInt8]) -> (levels: [BluetoothBatteryPart: Int], charging: Set<BluetoothBatteryPart>) {
+        guard bytes.count >= statusByteCount else { return ([:], []) }
+        func level(_ offset: Int) -> Int? {
+            let value = Int(bytes[offset])
+            guard value > 0 else { return nil }
+            return min(100, value)
+        }
+        func isCharging(_ offset: Int) -> Bool {
+            let raw = bytes.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: offset, as: Int32.self) }
+            return raw != 0
+        }
+        var levels: [BluetoothBatteryPart: Int] = [:]
+        var charging = Set<BluetoothBatteryPart>()
+        if let value = level(0x00) { levels[.single] = value }
+        if isCharging(0x04) { charging.insert(.single) }
+        if let value = level(0x08) { levels[.right] = value }
+        if isCharging(0x0c) { charging.insert(.right) }
+        if let value = level(0x10) { levels[.left] = value }
+        if isCharging(0x14) { charging.insert(.left) }
+        if let value = level(0x18) { levels[.box] = value }
+        if isCharging(0x1c) { charging.insert(.box) }
+        if levels[.single] == nil, levels.isEmpty == false {
+            charging.remove(.single)
+        }
+        return (levels, charging)
+    }
+
+    @MainActor
+    private static var cachedCharging: [String: Set<BluetoothBatteryPart>] = [:]
+
+    /// Warms the MobileBluetooth session without blocking a long poll on every menu refresh.
+    @MainActor
+    static func prepareSession() {
+        MobileBluetoothAPI.beginAttach()
+        _ = MobileBluetoothAPI.accessoryManagerID(waitUntil: MobileBluetoothAPI.hasSession ? 0.05 : 0.35)
+    }
+
+    @MainActor
+    static func chargingByAddress() -> [String: Set<BluetoothBatteryPart>] {
+        guard MobileBluetoothAPI.isAvailable, let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else {
+            return cachedCharging
+        }
+        MobileBluetoothAPI.beginAttach()
+        let wait = MobileBluetoothAPI.hasSession ? 0.1 : 0.35
+        guard let managerID = MobileBluetoothAPI.accessoryManagerID(waitUntil: wait), managerID != 0 else {
+            return cachedCharging
+        }
+        var map: [String: Set<BluetoothBatteryPart>] = [:]
+        for device in paired {
+            let address = BluetoothBatteryReader.normalizeAddress(device.addressString ?? "")
+            guard !address.isEmpty else { continue }
+            guard let bytes = MobileBluetoothAPI.batteryStatus(managerID: managerID, device: device) else { continue }
+            let parsed = parseStatusBuffer(bytes)
+            guard !parsed.charging.isEmpty else { continue }
+            map[address] = parsed.charging
+        }
+        if !map.isEmpty {
+            cachedCharging = map
+        }
+        return map.isEmpty ? cachedCharging : map
+    }
+}
+
+private let bluetoothSessionEvent: @convention(c) (
+    UnsafeMutableRawPointer?, UInt32, UnsafeMutableRawPointer?, UnsafeMutableRawPointer?
+) -> Void = { _, _, _, _ in }
+
+@MainActor
+private enum MobileBluetoothAPI {
+    typealias SessionCallback = @convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafeMutableRawPointer?, UnsafeMutableRawPointer?) -> Void
+    typealias AttachFn = @convention(c) (UnsafePointer<CChar>?, OpaquePointer?, SessionCallback?, UnsafeMutableRawPointer?) -> Int32
+    typealias FirstSessionFn = @convention(c) () -> UInt64
+    typealias GetDefaultFn = @convention(c) (UInt64, UnsafeMutablePointer<UInt64>?) -> Int32
+    typealias BatStatusFn = @convention(c) (UInt64, UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Int32
+
+    private static let frameworkPath =
+        "/System/Library/PrivateFrameworks/MobileBluetooth.framework/MobileBluetooth"
+
+    private static var handle: UnsafeMutableRawPointer?
+    private static var clientName: UnsafeMutablePointer<CChar>?
+    private static var attachStarted = false
+    private static var cachedSession: UInt64?
+    private static var cachedManagerID: UInt64?
+
+    static var hasSession: Bool { (cachedSession ?? 0) != 0 }
+
+    static func beginAttach() {
+        guard isAvailable, !attachStarted else { return }
+        attachStarted = true
+        let bundleID = Bundle.main.bundleIdentifier ?? "app.macpower.MacPower"
+        clientName = strdup(bundleID)
+        guard let queue = mainDispatchQueue else { return }
+        _ = attach(clientName, queue, bluetoothSessionEvent, nil)
+    }
+
+    /// `dispatch_get_main_queue()` is `&_dispatch_main_q`. The Swift object pointer is not a queue.
+    private static var mainDispatchQueue: OpaquePointer? {
+        guard let symbol = dlsym(dlopen("/usr/lib/system/libdispatch.dylib", RTLD_LAZY), "_dispatch_main_q") else {
+            return nil
+        }
+        return OpaquePointer(symbol)
+    }
+
+    static var isAvailable: Bool {
+        if handle != nil { return true }
+        handle = dlopen(frameworkPath, RTLD_LAZY)
+        return handle != nil
+            && dlsym(handle, "BTSessionAttachWithQueue") != nil
+            && dlsym(handle, "BTAccessoryManagerGetDefault") != nil
+            && dlsym(handle, "BTAccessoryManagerGetDeviceBatteryStatus") != nil
+    }
+
+    static func accessoryManagerID(waitUntil timeout: TimeInterval) -> UInt64? {
+        guard isAvailable else { return nil }
+        if let cachedManagerID, cachedManagerID != 0 { return cachedManagerID }
+        guard let session = sessionHandle(waitUntil: timeout), session != 0 else { return nil }
+        var managerID: UInt64 = 0
+        let code = getDefault(session, &managerID)
+        guard code == 0, managerID != 0 else { return nil }
+        cachedManagerID = managerID
+        return managerID
+    }
+
+    static func batteryStatus(managerID: UInt64, device: IOBluetoothDevice) -> [UInt8]? {
+        guard isAvailable else { return nil }
+        var buffer = [UInt8](repeating: 0, count: BluetoothAccessoryChargingReader.statusByteCount)
+        let code = buffer.withUnsafeMutableBytes { raw in
+            batStatus(managerID, Unmanaged.passUnretained(device).toOpaque(), raw.baseAddress!)
+        }
+        guard code == 0 else { return nil }
+        return buffer
+    }
+
+    private static func sessionHandle(waitUntil timeout: TimeInterval) -> UInt64? {
+        if let cachedSession, cachedSession != 0 { return cachedSession }
+        beginAttach()
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            let session = firstSessionHandle()
+            if session != 0 {
+                cachedSession = session
+                return session
+            }
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+        }
+        let session = firstSessionHandle()
+        if session != 0 { cachedSession = session }
+        return session == 0 ? nil : session
+    }
+
+    private static var attach: AttachFn {
+        unsafeBitCast(dlsym(handle, "BTSessionAttachWithQueue"), to: AttachFn.self)
+    }
+
+    private static var firstSessionHandle: FirstSessionFn {
+        unsafeBitCast(dlsym(handle, "getFirstSessionHandle"), to: FirstSessionFn.self)
+    }
+
+    private static var getDefault: GetDefaultFn {
+        unsafeBitCast(dlsym(handle, "BTAccessoryManagerGetDefault"), to: GetDefaultFn.self)
+    }
+
+    private static var batStatus: BatStatusFn {
+        unsafeBitCast(dlsym(handle, "BTAccessoryManagerGetDeviceBatteryStatus"), to: BatStatusFn.self)
     }
 }
 

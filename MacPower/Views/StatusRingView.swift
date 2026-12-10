@@ -409,9 +409,6 @@ struct MeterRingView: View {
 
     private let diameter: CGFloat = StatusRingView.diameter
     private let lineWidth: CGFloat = StatusRingView.lineWidth
-    /// Clockwise from the top, matching the rotated ring trim.
-    private let centers = [60.0, 180.0, 300.0]
-
     private var glyphInk: Color {
         glyphTint ?? StatusRingView.systemGlyphInk(colorScheme: colorScheme)
     }
@@ -482,7 +479,8 @@ struct MeterRingView: View {
     }
 
     private func centerTrim(index: Int) -> Double {
-        centers[index % centers.count] / 360
+        let centers = RingChargeLayout.meterCenters
+        return centers[index % centers.count] / 360
     }
 
     @ViewBuilder
@@ -527,43 +525,50 @@ struct MeterRingView: View {
 }
 
 struct RingChargeMark: Equatable {
-    /// Bolt tint. System white is white; ring color and sampled gradient tint the bolt itself.
+    /// Bolt tint. Ignored when `eraseOnly` punches the shape out and leaves the panel showing through.
     var color: Color
-    /// -1, 0, and 1 spread bolts along the top when more than one part of the same ring is charging.
+    /// -1, 0, and 1 spread bolts along the top when a ring has no per-segment angle.
     var slot: Int
+    /// Cut the bolt out of the ring and do not paint a fill, so light and dark panels show through.
+    var eraseOnly: Bool = false
+    /// Clockwise degrees from 12 o'clock. A split ring puts the bolt in the middle of that part's arc.
+    var angle: Double? = nil
 
-    static func placed(_ colors: [Color]) -> [RingChargeMark] {
+    static func placed(_ colors: [Color], eraseOnly: Bool = false) -> [RingChargeMark] {
+        func mark(_ color: Color, slot: Int) -> RingChargeMark {
+            RingChargeMark(color: color, slot: slot, eraseOnly: eraseOnly)
+        }
         switch colors.count {
         case 0: return []
-        case 1: return [RingChargeMark(color: colors[0], slot: 0)]
+        case 1: return [mark(colors[0], slot: 0)]
         case 2:
-            return [
-                RingChargeMark(color: colors[0], slot: -1),
-                RingChargeMark(color: colors[1], slot: 1)
-            ]
+            return [mark(colors[0], slot: -1), mark(colors[1], slot: 1)]
         default:
             return colors.enumerated().map { index, color in
                 let slot = index == 0 ? -1 : (index == colors.count - 1 ? 1 : 0)
-                return RingChargeMark(color: color, slot: slot)
+                return mark(color, slot: slot)
             }
         }
     }
 }
 
 enum RingChargeLayout {
-    /// ~2.2× the 7 pt ring stroke height, matching the macOS Batteries widget proportions.
-    static let loneBoltHeight: CGFloat = 15.5
-    /// Slightly more compact when two or three bolts share the top of one ring.
-    static let groupedBoltHeight: CGFloat = 13.0
-    static let boltAspectRatio: CGFloat = 0.62
+    /// Asset box of `batterywidget.bolt` (14×19). The ink inside is shorter than this box.
+    static let loneBoltHeight: CGFloat = 18
+    /// Slightly more compact when two or three bolts share one ring.
+    static let groupedBoltHeight: CGFloat = 15.75
+    /// Width ÷ height of the system battery-widget bolt asset.
+    static let boltAspectRatio: CGFloat = 14.0 / 19.0
     /// Center-to-center spacing along the top arc so adjacent bolts and cutouts stay clear.
     static let slotSpacing: CGFloat = 11.5
-    /// Subtle rounding stroke applied to the bolt outline (and matched in the cutout).
-    static let tipSofteningStroke: CGFloat = 0.45
+    /// Clockwise from 12 o'clock: right ear, case, left ear. Each is the middle of a 120° arc.
+    static let meterCenters = [60.0, 180.0, 300.0]
 
     struct Placement: Equatable {
         var x: CGFloat
         var y: CGFloat
+        /// Clockwise degrees. The upright bolt's tip aims at the ring center.
+        var rotation: Double = 0
     }
 
     static func boltSize(alone: Bool) -> CGSize {
@@ -572,10 +577,21 @@ enum RingChargeLayout {
     }
 
     static func cutoutPadding(alone: Bool) -> CGFloat {
-        alone ? 1.65 : 1.45
+        // The system knockout strokes the same path with a 4 pt line in the 19 pt asset.
+        let height = alone ? loneBoltHeight : groupedBoltHeight
+        return 2 / 19 * height
     }
 
-    static func placement(slot: Int, radius: CGFloat, alone: Bool) -> Placement {
+    static func placement(slot: Int, radius: CGFloat, alone: Bool, angle: Double? = nil) -> Placement {
+        if let angle, radius > 1 {
+            let radians = angle * .pi / 180
+            let rotation = (angle + 180).truncatingRemainder(dividingBy: 360)
+            return Placement(
+                x: radius * sin(radians),
+                y: -radius * cos(radians),
+                rotation: rotation < 0 ? rotation + 360 : rotation
+            )
+        }
         if alone || slot == 0 || radius <= 1 {
             return Placement(x: 0, y: -radius)
         }
@@ -583,23 +599,62 @@ enum RingChargeLayout {
         let theta = asin(dx / radius)
         return Placement(x: radius * sin(theta), y: -radius * cos(theta))
     }
+
+    /// Parts in the order `MeterRingView` draws them: right, case, left, then anything else in the spare slots.
+    static func meterParts(_ parts: [BluetoothBatteryPart]) -> [BluetoothBatteryPart] {
+        var placed: [BluetoothBatteryPart?] = [nil, nil, nil]
+        var rest: [BluetoothBatteryPart] = []
+        for part in parts {
+            switch part {
+            case .right: placed[0] = part
+            case .box: placed[1] = part
+            case .left: placed[2] = part
+            default: rest.append(part)
+            }
+        }
+        for part in rest {
+            if let index = placed.firstIndex(where: { $0 == nil }) {
+                placed[index] = part
+            }
+        }
+        return placed.compactMap { $0 }
+    }
+
+    /// Middle of this part's arc on a two- or three-part ring. A single ring stays at 12 o'clock.
+    static func segmentAngle(part: BluetoothBatteryPart, parts: [BluetoothBatteryPart]) -> Double? {
+        if parts.count == 2 {
+            if part == parts[0] { return 270 }
+            if part == parts[1] { return 90 }
+            return nil
+        }
+        guard parts.count > 2, let index = meterParts(parts).firstIndex(of: part) else { return nil }
+        return meterCenters[index]
+    }
 }
 
-/// Vector silhouette matching Apple's Batteries widget bolt so the rendered bolt
-/// and the ring's destinationOut cutout share identical geometry.
+/// System battery-widget bolt (`batterywidget.bolt`, 14×19, y up).
 struct RingChargeBoltShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let w = rect.width
-        let h = rect.height
-        let x0 = rect.minX
-        let y0 = rect.minY
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(
+                x: rect.minX + x / 14 * rect.width,
+                y: rect.minY + (19 - y) / 19 * rect.height
+            )
+        }
         var path = Path()
-        path.move(to: CGPoint(x: x0 + w * 0.60, y: y0 + h * 0.00))
-        path.addLine(to: CGPoint(x: x0 + w * 0.02, y: y0 + h * 0.55))
-        path.addLine(to: CGPoint(x: x0 + w * 0.45, y: y0 + h * 0.55))
-        path.addLine(to: CGPoint(x: x0 + w * 0.37, y: y0 + h * 1.00))
-        path.addLine(to: CGPoint(x: x0 + w * 0.98, y: y0 + h * 0.45))
-        path.addLine(to: CGPoint(x: x0 + w * 0.55, y: y0 + h * 0.45))
+        path.move(to: point(5.550674, 2.306386))
+        path.addLine(to: point(11.59618, 9.841106))
+        path.addCurve(to: point(11.7912, 10.31092), control1: point(11.72028, 10.00066), control2: point(11.7912, 10.14249))
+        path.addCurve(to: point(11.2416, 10.82505), control1: point(11.7912, 10.61231), control2: point(11.55186, 10.82505))
+        path.addLine(to: point(7.509702, 10.82505))
+        path.addLine(to: point(9.468729, 16.14368))
+        path.addCurve(to: point(8.449326, 16.69327), control1: point(9.761253, 16.90601), control2: point(8.954595, 17.32264))
+        path.addLine(to: point(2.394957, 9.158549))
+        path.addCurve(to: point(2.208805, 8.697601), control1: point(2.270855, 9.007854), control2: point(2.208805, 8.85716))
+        path.addCurve(to: point(2.749532, 8.174603), control1: point(2.208805, 8.396212), control2: point(2.439278, 8.174603))
+        path.addLine(to: point(6.481434, 8.174603))
+        path.addLine(to: point(4.522407, 2.864842))
+        path.addCurve(to: point(5.550674, 2.306386), control1: point(4.238747, 2.093641), control2: point(5.036541, 1.677015))
         path.closeSubpath()
         return path
     }
@@ -611,21 +666,10 @@ struct RingChargeBolt: View {
     var size: CGSize
 
     var body: some View {
-        ZStack {
-            RingChargeBoltShape()
-                .fill(color)
-            RingChargeBoltShape()
-                .stroke(
-                    color,
-                    style: StrokeStyle(
-                        lineWidth: RingChargeLayout.tipSofteningStroke,
-                        lineCap: .round,
-                        lineJoin: .round
-                    )
-                )
-        }
-        .frame(width: size.width, height: size.height)
-        .accessibilityHidden(true)
+        RingChargeBoltShape()
+            .fill(color)
+            .frame(width: size.width, height: size.height)
+            .accessibilityHidden(true)
     }
 }
 
@@ -642,7 +686,7 @@ private struct RingChargeCutout: View {
                 .stroke(
                     .black,
                     style: StrokeStyle(
-                        lineWidth: padding * 2 + RingChargeLayout.tipSofteningStroke,
+                        lineWidth: padding * 2,
                         lineCap: .round,
                         lineJoin: .round
                     )
@@ -656,7 +700,9 @@ enum RingChargeBadgePaint {
     static func color(mode: RingChargeBadgeMode, left: Color, right: Color, samplePercent: Int) -> Color {
         switch mode {
         case .systemWhite:
-            return Color(nsColor: .white)
+            // The system bolt matches the ring stroke at the badge (green when full).
+            let t = Double(min(100, max(0, samplePercent))) / 100
+            return mix(left, right, t: t)
         case .ringColor:
             let t = Double(min(100, max(0, samplePercent))) / 100
             return mix(left, right, t: t)
@@ -696,9 +742,14 @@ private func chargeBadgeLayer(diameter: CGFloat, lineWidth: CGFloat, marks: [Rin
     let alone = marks.count == 1
     let size = RingChargeLayout.boltSize(alone: alone)
     return ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-        let place = RingChargeLayout.placement(slot: mark.slot, radius: radius, alone: alone)
-        RingChargeBolt(color: mark.color, size: size)
-            .offset(x: place.x, y: place.y)
+        let place = RingChargeLayout.placement(slot: mark.slot, radius: radius, alone: alone, angle: mark.angle)
+        Group {
+            if !mark.eraseOnly {
+                RingChargeBolt(color: mark.color, size: size)
+            }
+        }
+        .rotationEffect(.degrees(place.rotation))
+        .offset(x: place.x, y: place.y)
     }
 }
 
@@ -710,8 +761,9 @@ private func chargeCutoutLayer(diameter: CGFloat, lineWidth: CGFloat, marks: [Ri
     let padding = RingChargeLayout.cutoutPadding(alone: alone)
     return ZStack {
         ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-            let place = RingChargeLayout.placement(slot: mark.slot, radius: radius, alone: alone)
+            let place = RingChargeLayout.placement(slot: mark.slot, radius: radius, alone: alone, angle: mark.angle)
             RingChargeCutout(size: size, padding: padding)
+                .rotationEffect(.degrees(place.rotation))
                 .offset(x: place.x, y: place.y)
         }
     }

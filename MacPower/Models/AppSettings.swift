@@ -169,6 +169,11 @@ final class AppSettings {
         static let commandRingInterval = "commandRingInterval"
         static let slotIconColors = "slotIconColors"
         static let ringChargeBadges = "ringChargeBadges"
+        static let fullChargeBadge = "fullChargeBadge"
+        static let chargeBoltStyle = "chargeBoltStyle"
+        static let fullChargeBoltStyle = "fullChargeBoltStyle"
+        static let chargeBoltCustom = "chargeBoltCustom"
+        static let fullChargeBoltCustom = "fullChargeBoltCustom"
         static let visibleRings = "visibleRings"
         static let showDownloadSpeed = "showDownloadSpeed"
         static let showUploadSpeed = "showUploadSpeed"
@@ -476,6 +481,38 @@ final class AppSettings {
         didSet { persistRingChargeBadges() }
     }
 
+    /// Bolt while charging below 100%.
+    var chargeBoltStyle: ChargeBoltStyle {
+        didSet { store.set(chargeBoltStyle.rawValue, forKey: Keys.chargeBoltStyle) }
+    }
+
+    /// Bolt once the battery reads 100%.
+    var fullChargeBoltStyle: ChargeBoltStyle {
+        didSet { store.set(fullChargeBoltStyle.rawValue, forKey: Keys.fullChargeBoltStyle) }
+    }
+
+    var chargeBoltCustom: RingIconRGB {
+        didSet { persistBoltColor(chargeBoltCustom, key: Keys.chargeBoltCustom) }
+    }
+
+    var fullChargeBoltCustom: RingIconRGB {
+        didSet { persistBoltColor(fullChargeBoltCustom, key: Keys.fullChargeBoltCustom) }
+    }
+
+    private func persistBoltColor(_ color: RingIconRGB, key: String) {
+        if let data = try? JSONEncoder().encode(color) {
+            store.set(data, forKey: key)
+        }
+    }
+
+    private static func boltColor(_ defaults: UserDefaults, key: String, fallback: RingIconRGB) -> RingIconRGB {
+        guard let data = defaults.data(forKey: key),
+              let stored = try? JSONDecoder().decode(RingIconRGB.self, from: data) else {
+            return fallback
+        }
+        return stored
+    }
+
     static func chargeBadgeKey(slot: RingSlot) -> String {
         "slot:\(slot.rawValue)"
     }
@@ -622,14 +659,15 @@ final class AppSettings {
         ringCatalog = slots
     }
 
-    func displayedRingRows(seen: [BluetoothSeenDevice]) -> [[RingItem]] {
+    func displayedRingRows(seen: [BluetoothSeenDevice], mobile: [MobileBatteryDevice] = []) -> [[RingItem]] {
         let shown = ringRows.map { row in
             row.filter { item in
                 guard let slot = item.slot else { return true }
                 return enabledRingSlots.contains(slot)
             }
         }
-        return RingBoard.visibleRows(rows: shown, devices: bluetoothRingDevices, seen: seen)
+        let visible = RingBoard.visibleRows(rows: shown, devices: bluetoothRingDevices, seen: seen)
+        return MobileBatteryBoard.appending(mobile, to: visible)
     }
 
     private func alignRingRowIDs() {
@@ -1628,6 +1666,13 @@ final class AppSettings {
         } else {
             ringChargeBadges = [:]
         }
+        chargeBoltStyle = ChargeBoltStyle(rawValue: defaults.string(forKey: Keys.chargeBoltStyle) ?? "") ?? .systemErase
+        let storedFull = defaults.string(forKey: Keys.fullChargeBoltStyle)
+            ?? defaults.string(forKey: Keys.fullChargeBadge)
+            ?? ""
+        fullChargeBoltStyle = ChargeBoltStyle(rawValue: storedFull) ?? .fullGreen
+        chargeBoltCustom = Self.boltColor(defaults, key: Keys.chargeBoltCustom, fallback: RingIconRGB(red: 1, green: 1, blue: 1))
+        fullChargeBoltCustom = Self.boltColor(defaults, key: Keys.fullChargeBoltCustom, fallback: RingIconRGB(red: 0.2, green: 0.78, blue: 0.35))
 
         if defaults.object(forKey: Keys.showEnergyFlow) == nil {
             showEnergyFlow = true

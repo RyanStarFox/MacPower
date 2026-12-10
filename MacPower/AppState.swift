@@ -24,6 +24,10 @@ final class AppState {
     var publicIPv4Failed = false
     var publicIPv6Failed = false
     var bluetoothDevices: [BluetoothSeenDevice] = []
+    /// iPhone and Apple Watch readings from the lockdown helper. Empty when none are trusted and reachable.
+    var mobileDevices: [MobileBatteryDevice] = []
+    /// A device is plugged in or listed, but this Mac has no matching Trust record.
+    var mobileNeedsTrust = false
     /// Latest number printed by each command ring. Missing means the command has not succeeded yet.
     var commandReadings: [UUID: Double] = [:]
     var bluetoothScanWanted = false {
@@ -61,7 +65,17 @@ final class AppState {
     @ObservationIgnored
     private var updateCheckLoop: Task<Void, Never>?
     @ObservationIgnored private var bluetoothTask: Task<Void, Never>?
+    @ObservationIgnored private var bluetoothSlowTask: Task<Void, Never>?
+    @ObservationIgnored private var bluetoothSlowGeneration = 0
+    @ObservationIgnored private var bluetoothProfiler: [BluetoothSeenDevice] = []
+    @ObservationIgnored private var bluetoothProfilerAt = Date.distantPast
+    @ObservationIgnored private var bluetoothCharging: [String: Set<BluetoothBatteryPart>] = [:]
+    @ObservationIgnored private var bluetoothChargingAt = Date.distantPast
+    @ObservationIgnored private var bluetoothLevelMemory: [String: BluetoothLevelMemory] = [:]
     @ObservationIgnored private var commandTask: Task<Void, Never>?
+    @ObservationIgnored private var mobileTask: Task<Void, Never>?
+    @ObservationIgnored private var mobileSeenAt: [String: Date] = [:]
+    @ObservationIgnored private var settingsWindowOpen = false
 
     private var settingsWindow: NSWindow?
     @ObservationIgnored
@@ -132,11 +146,13 @@ final class AppState {
         syncLocalIP(fetchPublic: open)
         syncBluetoothMonitoring()
         syncCommandMonitoring()
+        syncMobileMonitoring()
     }
 
-    /// Each read runs `system_profiler`, a whole process, so the 8-second loop
-    /// runs only while its result is on screen: the panel is open, or the device
-    /// picker is. It used to run all day for anyone with a headphone ring.
+    /// Headset percents come from IOBluetooth and refresh every 2 seconds while
+    /// the panel or device picker is open. `system_profiler` and the accessory
+    /// charging scan are slower, so they run beside that loop and never hold
+    /// the percent back.
     func syncBluetoothMonitoring() {
         let needed = bluetoothScanWanted || isPopoverOpen
         if needed {
@@ -144,12 +160,15 @@ final class AppState {
             bluetoothTask = Task { [weak self] in
                 while !Task.isCancelled {
                     await self?.refreshBluetoothNow()
-                    try? await Task.sleep(nanoseconds: 8_000_000_000)
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
                 }
             }
         } else {
             bluetoothTask?.cancel()
             bluetoothTask = nil
+            bluetoothSlowGeneration += 1
+            bluetoothSlowTask?.cancel()
+            bluetoothSlowTask = nil
         }
     }
 
@@ -172,6 +191,37 @@ final class AppState {
         }
     }
 
+    /// Lockdown reads run only while the panel or settings is open.
+    func syncMobileMonitoring() {
+        let needed = isPopoverOpen || settingsWindowOpen
+        if needed {
+            guard mobileTask == nil else { return }
+            mobileTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    await self?.refreshMobileNow()
+                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+                }
+            }
+        } else {
+            mobileTask?.cancel()
+            mobileTask = nil
+        }
+    }
+
+    func refreshMobileNow() async {
+        let snapshot = await MobileBatteryReader.load()
+        let kept = MobileBatteryHold.apply(
+            latest: snapshot.devices,
+            previous: mobileDevices,
+            seenAt: &mobileSeenAt,
+            now: Date()
+        )
+        let changed = mobileDevices != kept || mobileNeedsTrust != snapshot.needsTrust
+        mobileDevices = kept
+        mobileNeedsTrust = snapshot.needsTrust
+        if changed { onPopoverLayoutChange?() }
+    }
+
     func refreshCommandRings() async {
         let rings = settings.commandRings
         let readings = await Task.detached(priority: .utility) {
@@ -188,13 +238,61 @@ final class AppState {
 
     func refreshBluetoothNow() async {
         BluetoothBatteryReader.prepareAccess()
-        let next = await BluetoothBatteryReader.load()
+        publishBluetooth(live: BluetoothBatteryReader.liveDevices())
+        startBluetoothSlowRefreshIfNeeded()
+    }
+
+    /// Shows a just-connected headset before the slow Bluetooth scan finishes.
+    private func publishBluetooth(live: [BluetoothSeenDevice]) {
+        var next = BluetoothBatteryReader.merge(profiler: bluetoothProfiler, live: live)
+        var charging = bluetoothCharging
+        for (address, parts) in BluetoothBatteryReader.powerSourceCharging(matching: next) {
+            charging[address, default: []].formUnion(parts)
+        }
+        next = BluetoothBatteryReader.applyingAccessoryCharging(next, chargingByAddress: charging)
+        next = BluetoothLevelHold.apply(&bluetoothLevelMemory, to: next, now: Date())
+        let layoutChanged = bluetoothLayoutSignature(bluetoothDevices) != bluetoothLayoutSignature(next)
         bluetoothDevices = next
         settings.refreshBluetoothNames(from: next)
         for device in next where !device.levels.isEmpty {
             settings.addBluetoothDevice(device)
         }
-        onPopoverLayoutChange?()
+        if layoutChanged { onPopoverLayoutChange?() }
+    }
+
+    private func bluetoothLayoutSignature(_ devices: [BluetoothSeenDevice]) -> [String] {
+        devices.map { "\($0.address)|\($0.connected)|\($0.levels.isEmpty)" }.sorted()
+    }
+
+    private func startBluetoothSlowRefreshIfNeeded() {
+        let profilerStale = Date().timeIntervalSince(bluetoothProfilerAt) > 15
+        let chargingStale = Date().timeIntervalSince(bluetoothChargingAt) > 15
+        guard profilerStale || chargingStale, bluetoothSlowTask == nil else { return }
+        bluetoothSlowGeneration += 1
+        let generation = bluetoothSlowGeneration
+        bluetoothSlowTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            if profilerStale {
+                let profiler = await BluetoothBatteryReader.profilerDevices()
+                if !Task.isCancelled {
+                    self.bluetoothProfiler = profiler
+                    self.bluetoothProfilerAt = Date()
+                }
+            }
+            if chargingStale, !Task.isCancelled {
+                let charging = BluetoothBatteryReader.accessoryCharging()
+                if !Task.isCancelled {
+                    self.bluetoothCharging = charging
+                    self.bluetoothChargingAt = Date()
+                }
+            }
+            if !Task.isCancelled {
+                self.publishBluetooth(live: BluetoothBatteryReader.liveDevices())
+            }
+            if self.bluetoothSlowGeneration == generation {
+                self.bluetoothSlowTask = nil
+            }
+        }
     }
 
     private func metricNeeds() -> SystemMetricsService.Needs {
@@ -610,6 +708,8 @@ final class AppState {
         NSApp.activate(ignoringOtherApps: true)
 
         if let settingsWindow {
+            settingsWindowOpen = true
+            syncMobileMonitoring()
             settingsWindow.makeKeyAndOrderFront(nil)
             settingsWindow.orderFrontRegardless()
             settingsWindow.styleSettingsChrome()
@@ -661,6 +761,8 @@ final class AppState {
         NotificationCenter.default.post(name: .macPowerReapplySettingsFrame, object: window)
         window.styleSettingsChrome()
         settingsWindow = window
+        settingsWindowOpen = true
+        syncMobileMonitoring()
         observeSettingsWindowClose(window)
     }
 
@@ -680,6 +782,8 @@ final class AppState {
     }
 
     private func handleSettingsWindowClosed() {
+        settingsWindowOpen = false
+        syncMobileMonitoring()
         // Return to menu-bar-only once settings is gone.
         NSApp.setActivationPolicy(.accessory)
     }

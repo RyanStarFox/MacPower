@@ -412,6 +412,87 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertTrue(devices[0].charging.isEmpty)
     }
 
+    func testAccessoryStatusBufferMarksCaseChargingAtFull() {
+        var bytes = [UInt8](repeating: 0, count: 40)
+        bytes[0x18] = 100
+        bytes.withUnsafeMutableBytes { $0.storeBytes(of: Int32(1), toByteOffset: 0x1c, as: Int32.self) }
+        let parsed = BluetoothAccessoryChargingReader.parseStatusBuffer(bytes)
+        XCTAssertEqual(parsed.levels[.box], 100)
+        XCTAssertTrue(parsed.charging.contains(.box))
+    }
+
+    func testPowerSourceMarksAChargingCaseEvenWhenTheProfilerOmitsTheWord() {
+        let caseSource: NSDictionary = [
+            "Name": "王邵言’s AirPods 5充电盒",
+            "Part Identifier": "Case",
+            "Product ID": 8240,
+            "Is Charging": true,
+            "Power Source State": "AC Power",
+        ]
+        let buds: NSDictionary = [
+            "Name": "王邵言’s AirPods 5",
+            "Part Identifier": "Combined",
+            "Product ID": 8240,
+            "Is Charging": true,
+            "Combined Parts": [
+                [
+                    "Name": "王邵言’s AirPods 5",
+                    "Part Identifier": "Left",
+                    "Product ID": 8240,
+                    "Is Charging": true,
+                ] as NSDictionary,
+                [
+                    "Name": "王邵言’s AirPods 5",
+                    "Part Identifier": "Right",
+                    "Product ID": 8240,
+                    "Is Charging": false,
+                    "Power Source State": "Battery Power",
+                ] as NSDictionary,
+            ],
+        ]
+        let idle: NSDictionary = [
+            "Name": "王邵言’s MOMENTUM 4",
+            "Part Identifier": "Single",
+            "Is Charging": false,
+            "Power Source State": "Battery Power",
+        ]
+        let devices = [
+            BluetoothSeenDevice(
+                address: "48:35:AB:56:64:1C",
+                name: "王邵言’s AirPods 5",
+                connected: false,
+                levels: [.box: 95, .left: 100, .right: 100],
+                productID: "0x2030"
+            ),
+            BluetoothSeenDevice(
+                address: "80:C3:BA:4A:92:9D",
+                name: "王邵言’s MOMENTUM 4",
+                connected: true,
+                levels: [.single: 70]
+            ),
+        ]
+        let charging = BluetoothBatteryReader.chargingByAddress(
+            matching: devices,
+            sources: [caseSource, buds, idle]
+        )
+        XCTAssertEqual(charging["48:35:AB:56:64:1C"], [.box, .left])
+        XCTAssertNil(charging["80:C3:BA:4A:92:9D"])
+    }
+
+    func testApplyingAccessoryChargingMergesOntoProfilerDevice() {
+        let device = BluetoothSeenDevice(
+            address: "48:35:AB:56:64:1C",
+            name: "Pods",
+            connected: false,
+            levels: [.box: 72, .left: 100, .right: 100]
+        )
+        let merged = BluetoothBatteryReader.applyingAccessoryCharging(
+            [device],
+            chargingByAddress: ["48:35:AB:56:64:1C": [.box]]
+        )
+        XCTAssertTrue(merged[0].charging.contains(.box))
+    }
+
     func testProfilerMarksChargingParts() {
         let json = """
         {"SPBluetoothDataType":[{"device_connected":[{"Pods":{"device_address":"AA-BB","device_batteryLevelLeft":"80% (Charging)","device_batteryLevelRight":"70%","device_batteryLevelCase":"10% Not Charging"}}]}]}
@@ -423,6 +504,43 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertTrue(devices[0].charging.contains(.left))
         XCTAssertFalse(devices[0].charging.contains(.right))
         XCTAssertFalse(devices[0].charging.contains(.box))
+    }
+
+    func testNearbyCaseKeepsBatteryAcrossOneEmptySample() {
+        var memory: [String: BluetoothLevelMemory] = [:]
+        let now = Date()
+        let seen = BluetoothSeenDevice(
+            address: "48:35:AB:56:64:1C",
+            name: "AirPods",
+            connected: false,
+            levels: [.left: 80, .right: 80, .box: 40]
+        )
+        let first = BluetoothLevelHold.apply(&memory, to: [seen], now: now)
+        XCTAssertEqual(first[0].levels[.box], 40)
+        let missing = BluetoothSeenDevice(
+            address: "48:35:AB:56:64:1C",
+            name: "AirPods",
+            connected: false,
+            levels: [:]
+        )
+        let held = BluetoothLevelHold.apply(&memory, to: [missing], now: now.addingTimeInterval(50))
+        XCTAssertEqual(held[0].levels[.left], 80)
+        let gone = BluetoothLevelHold.apply(&memory, to: [missing], now: now.addingTimeInterval(70))
+        XCTAssertTrue(gone[0].levels.isEmpty)
+    }
+
+    func testLiveConnectedHeadsetAppearsWithoutProfiler() {
+        let live = BluetoothSeenDevice(
+            address: "80-c3-ba-4a-92-9d",
+            name: "Momentum 4",
+            connected: true,
+            levels: [.single: 70]
+        )
+        let merged = BluetoothBatteryReader.merge(profiler: [], live: [live])
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertTrue(merged[0].connected)
+        XCTAssertEqual(merged[0].address, "80:C3:BA:4A:92:9D")
+        XCTAssertEqual(merged[0].levels[.single], 70)
     }
 
     func testBluetoothMergeFillsMissingHeadsetPercent() {

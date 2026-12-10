@@ -69,6 +69,42 @@ enum BluetoothIncompleteStyle: String, Codable, CaseIterable, Identifiable, Send
     }
 }
 
+/// How the charging bolt is drawn. Charging and full each pick one.
+enum ChargeBoltStyle: String, Codable, CaseIterable, Identifiable, Sendable {
+    case hidden
+    case systemBlack
+    case systemWhite
+    case systemErase
+    case fullGreen
+    case custom
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .hidden: "settings.rings.bolt.hidden"
+        case .systemBlack: "settings.rings.bolt.black"
+        case .systemWhite: "settings.rings.bolt.white"
+        case .systemErase: "settings.rings.bolt.erase"
+        case .fullGreen: "settings.rings.bolt.green"
+        case .custom: "settings.rings.bolt.custom"
+        }
+    }
+}
+
+enum ChargeBoltPolicy {
+    /// Below 100% uses the charging choice. At 100% uses the full choice.
+    static func style(
+        percent: Int,
+        charging: Bool,
+        chargingStyle: ChargeBoltStyle,
+        fullStyle: ChargeBoltStyle
+    ) -> ChargeBoltStyle {
+        guard charging else { return .hidden }
+        return percent >= 100 ? fullStyle : chargingStyle
+    }
+}
+
 enum RingChargeBadgeMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case systemWhite
     case ringColor
@@ -693,8 +729,11 @@ struct RingItem: Codable, Equatable, Hashable, Identifiable, Sendable {
     var part: BluetoothBatteryPart?
     /// A user command whose stdout contains a number.
     var commandID: UUID?
+    /// A live iPhone or Apple Watch reading. Not written into the saved layout.
+    var mobileID: String? = nil
 
     var id: String {
+        if let mobileID { return "mobile:\(mobileID)" }
         if let slot { return "slot:\(slot.rawValue)" }
         if let commandID { return "command:\(commandID.uuidString)" }
         if let ringID { return "device:\(address ?? ""):\(ringID.uuidString)" }
@@ -711,6 +750,10 @@ struct RingItem: Codable, Equatable, Hashable, Identifiable, Sendable {
 
     static func command(_ id: UUID) -> RingItem {
         RingItem(slot: nil, address: nil, ringID: nil, part: nil, commandID: id)
+    }
+
+    static func mobile(_ id: String) -> RingItem {
+        RingItem(slot: nil, address: nil, ringID: nil, part: nil, commandID: nil, mobileID: id)
     }
 
     var ringSlot: RingSlot? { slot }
@@ -811,6 +854,7 @@ enum RingBoard {
         let live = Dictionary(uniqueKeysWithValues: seen.map { ($0.address, $0) })
         return rows.compactMap { row in
             let kept = row.filter { item in
+                if item.mobileID != nil { return true }
                 if item.commandID != nil { return true }
                 guard item.slot == nil else { return true }
                 return resolve(item, saved: saved).flatMap { ring in
