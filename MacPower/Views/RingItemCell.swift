@@ -276,7 +276,7 @@ struct RingItemCell: View {
         let style = appState.settings.chargeBadgeStyle(key: AppSettings.chargeBadgeKey(slot: .battery))
         guard style.enabled else { return [] }
         let percent = snapshot.fullyCharged ? 100 : Int(snapshot.percent.rounded())
-        return chargeBoltMarks(percent: percent)
+        return chargeBoltMarks(percent: percent, badge: style)
     }
 
     /// One bolt per charging part. A split ring puts each bolt in the middle of that part's arc.
@@ -289,7 +289,7 @@ struct RingItemCell: View {
                 key: AppSettings.chargeBadgeKey(address: address, ringID: ringID, part: part)
             )
             guard style.enabled else { continue }
-            guard var mark = chargeBoltMark(percent: face.levels[part] ?? 0) else { continue }
+            guard var mark = chargeBoltMark(percent: face.levels[part] ?? 0, badge: style) else { continue }
             if face.parts.count >= 2 {
                 guard let angle = RingChargeLayout.segmentAngle(part: part, parts: face.parts) else { continue }
                 mark.angle = angle
@@ -299,34 +299,24 @@ struct RingItemCell: View {
         return marks
     }
 
-    /// Charging and full each use the style chosen in settings.
-    private func chargeBoltMark(percent: Int) -> RingChargeMark? {
-        let choice = ChargeBoltPolicy.style(
+    /// Charging and full each use the style chosen for this badge, or the shared choice when the part has none.
+    private func chargeBoltMark(percent: Int, badge: RingChargeBadgeStyle) -> RingChargeMark? {
+        let resolved = appState.settings.resolvedChargeBolt(for: badge)
+        let green = appState.settings.ringTint.scheme(for: .battery).colors(percent: 100).left
+        guard let color = ChargeBoltPaint.color(
             percent: percent,
-            charging: true,
-            chargingStyle: appState.settings.chargeBoltStyle,
-            fullStyle: appState.settings.fullChargeBoltStyle
-        )
-        switch choice {
-        case .hidden:
-            return nil
-        case .systemBlack:
-            return RingChargeMark(color: .black, slot: 0)
-        case .systemWhite:
-            return RingChargeMark(color: .white, slot: 0)
-        case .systemErase:
-            return RingChargeMark(color: colorScheme == .dark ? .black : .white, slot: 0)
-        case .fullGreen:
-            let green = appState.settings.ringTint.scheme(for: .battery).colors(percent: 100).left
-            return RingChargeMark(color: green, slot: 0)
-        case .custom:
-            let stored = percent >= 100 ? appState.settings.fullChargeBoltCustom : appState.settings.chargeBoltCustom
-            return RingChargeMark(color: stored.color, slot: 0)
-        }
+            chargingStyle: resolved.charging,
+            fullStyle: resolved.full,
+            chargingCustom: resolved.chargingCustom,
+            fullCustom: resolved.fullCustom,
+            colorScheme: colorScheme,
+            fullGreen: green
+        ) else { return nil }
+        return RingChargeMark(color: color, slot: 0)
     }
 
-    private func chargeBoltMarks(percent: Int) -> [RingChargeMark] {
-        guard let mark = chargeBoltMark(percent: percent) else { return [] }
+    private func chargeBoltMarks(percent: Int, badge: RingChargeBadgeStyle) -> [RingChargeMark] {
+        guard let mark = chargeBoltMark(percent: percent, badge: badge) else { return [] }
         return [mark]
     }
 

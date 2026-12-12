@@ -75,6 +75,8 @@ enum ChargeBoltStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     case systemBlack
     case systemWhite
     case systemErase
+    /// Light appearance uses system black. Dark appearance uses system white.
+    case oppositeSystem
     case fullGreen
     case custom
 
@@ -86,6 +88,7 @@ enum ChargeBoltStyle: String, Codable, CaseIterable, Identifiable, Sendable {
         case .systemBlack: "settings.rings.bolt.black"
         case .systemWhite: "settings.rings.bolt.white"
         case .systemErase: "settings.rings.bolt.erase"
+        case .oppositeSystem: "settings.rings.bolt.opposite"
         case .fullGreen: "settings.rings.bolt.green"
         case .custom: "settings.rings.bolt.custom"
         }
@@ -124,14 +127,32 @@ struct RingChargeBadgeStyle: Codable, Equatable, Sendable {
     var mode: RingChargeBadgeMode
     /// 0 is the top of the ring: the stroke gradient starts there after the -90° rotation.
     var samplePercent: Int
+    /// Nil follows the shared charging-bolt choice. Set per Bluetooth part.
+    var chargingStyle: ChargeBoltStyle?
+    /// Nil follows the shared full-bolt choice.
+    var fullStyle: ChargeBoltStyle?
+    var chargingCustom: ChargeBoltCustomColors?
+    var fullCustom: ChargeBoltCustomColors?
 
     static let off = RingChargeBadgeStyle()
     static let on = RingChargeBadgeStyle(enabled: true)
 
-    init(enabled: Bool = false, mode: RingChargeBadgeMode = .systemWhite, samplePercent: Int = 0) {
+    init(
+        enabled: Bool = false,
+        mode: RingChargeBadgeMode = .systemWhite,
+        samplePercent: Int = 0,
+        chargingStyle: ChargeBoltStyle? = nil,
+        fullStyle: ChargeBoltStyle? = nil,
+        chargingCustom: ChargeBoltCustomColors? = nil,
+        fullCustom: ChargeBoltCustomColors? = nil
+    ) {
         self.enabled = enabled
         self.mode = mode
         self.samplePercent = min(100, max(0, samplePercent))
+        self.chargingStyle = chargingStyle
+        self.fullStyle = fullStyle
+        self.chargingCustom = chargingCustom
+        self.fullCustom = fullCustom
     }
 
     init(from decoder: Decoder) throws {
@@ -140,10 +161,25 @@ struct RingChargeBadgeStyle: Codable, Equatable, Sendable {
         mode = try container.decodeIfPresent(RingChargeBadgeMode.self, forKey: .mode) ?? .systemWhite
         let stored = try container.decodeIfPresent(Int.self, forKey: .samplePercent) ?? 0
         samplePercent = min(100, max(0, stored))
+        chargingStyle = try container.decodeIfPresent(ChargeBoltStyle.self, forKey: .chargingStyle)
+        fullStyle = try container.decodeIfPresent(ChargeBoltStyle.self, forKey: .fullStyle)
+        chargingCustom = try container.decodeIfPresent(ChargeBoltCustomColors.self, forKey: .chargingCustom)
+        fullCustom = try container.decodeIfPresent(ChargeBoltCustomColors.self, forKey: .fullCustom)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(enabled, forKey: .enabled)
+        try container.encode(mode, forKey: .mode)
+        try container.encode(samplePercent, forKey: .samplePercent)
+        try container.encodeIfPresent(chargingStyle, forKey: .chargingStyle)
+        try container.encodeIfPresent(fullStyle, forKey: .fullStyle)
+        try container.encodeIfPresent(chargingCustom, forKey: .chargingCustom)
+        try container.encodeIfPresent(fullCustom, forKey: .fullCustom)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, mode, samplePercent
+        case enabled, mode, samplePercent, chargingStyle, fullStyle, chargingCustom, fullCustom
     }
 }
 
@@ -151,6 +187,54 @@ struct RingIconRGB: Codable, Equatable, Sendable {
     var red: Double
     var green: Double
     var blue: Double
+}
+
+/// Custom bolt ink for light and dark. A save from before the split stores one color and both appearances keep it.
+struct ChargeBoltCustomColors: Codable, Equatable, Sendable {
+    var light: RingIconRGB
+    var dark: RingIconRGB
+
+    init(light: RingIconRGB, dark: RingIconRGB) {
+        self.light = light
+        self.dark = dark
+    }
+
+    init(both: RingIconRGB) {
+        light = both
+        dark = both
+    }
+
+    init(from decoder: Decoder) throws {
+        let probe = try decoder.container(keyedBy: CodingKeys.self)
+        if probe.contains(.light) || probe.contains(.dark) {
+            let decodedLight = try probe.decodeIfPresent(RingIconRGB.self, forKey: .light)
+            let decodedDark = try probe.decodeIfPresent(RingIconRGB.self, forKey: .dark)
+            let fallback = decodedLight ?? decodedDark ?? RingIconRGB(red: 1, green: 1, blue: 1)
+            light = decodedLight ?? fallback
+            dark = decodedDark ?? fallback
+            return
+        }
+        let single = try RingIconRGB(from: decoder)
+        light = single
+        dark = single
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(light, forKey: .light)
+        try container.encode(dark, forKey: .dark)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case light, dark
+    }
+}
+
+struct ResolvedChargeBolt: Equatable, Sendable {
+    var charging: ChargeBoltStyle
+    var full: ChargeBoltStyle
+    var chargingCustom: ChargeBoltCustomColors
+    var fullCustom: ChargeBoltCustomColors
 }
 
 struct BluetoothDisplayRing: Codable, Equatable, Identifiable, Sendable {

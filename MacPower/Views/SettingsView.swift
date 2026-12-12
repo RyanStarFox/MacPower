@@ -3293,7 +3293,7 @@ struct SettingsView: View {
                 Text("settings.rings.oddStagger.title").tag(RingOddRow.stagger)
             }
             .pickerStyle(.segmented)
-            chargeBoltControls
+            chargeBoltControls(scope: .global)
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("settings.rings.dragHint")
@@ -3661,17 +3661,17 @@ struct SettingsView: View {
         )
     }
 
-    private var chargeBoltControls: some View {
+    private func chargeBoltControls(scope: ChargeBoltScope) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             chargeBoltPicker(
                 "settings.rings.bolt.charging",
-                style: $appState.settings.chargeBoltStyle,
-                custom: $appState.settings.chargeBoltCustom
+                style: boltStyleBinding(scope: scope, full: false),
+                custom: boltCustomBinding(scope: scope, full: false)
             )
             chargeBoltPicker(
                 "settings.rings.bolt.full",
-                style: $appState.settings.fullChargeBoltStyle,
-                custom: $appState.settings.fullChargeBoltCustom
+                style: boltStyleBinding(scope: scope, full: true),
+                custom: boltCustomBinding(scope: scope, full: true)
             )
         }
     }
@@ -3679,7 +3679,7 @@ struct SettingsView: View {
     private func chargeBoltPicker(
         _ title: LocalizedStringKey,
         style: Binding<ChargeBoltStyle>,
-        custom: Binding<RingIconRGB>
+        custom: Binding<ChargeBoltCustomColors>
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Picker(title, selection: style) {
@@ -3689,15 +3689,72 @@ struct SettingsView: View {
             }
             .pickerStyle(.menu)
             if style.wrappedValue == .custom {
-                ColorPicker(
-                    "settings.rings.bolt.customColor",
-                    selection: Binding(
-                        get: { custom.wrappedValue.color },
-                        set: { custom.wrappedValue = RingIconRGB(color: $0) }
-                    ),
-                    supportsOpacity: false
-                )
+                boltColorPicker("settings.rings.bolt.customLight", rgb: custom.light)
+                boltColorPicker("settings.rings.bolt.customDark", rgb: custom.dark)
             }
+        }
+    }
+
+    private func boltColorPicker(_ title: LocalizedStringKey, rgb: Binding<RingIconRGB>) -> some View {
+        ColorPicker(
+            title,
+            selection: Binding(
+                get: { rgb.wrappedValue.color },
+                set: { rgb.wrappedValue = RingIconRGB(color: $0) }
+            ),
+            supportsOpacity: false
+        )
+    }
+
+    private func boltStyleBinding(scope: ChargeBoltScope, full: Bool) -> Binding<ChargeBoltStyle> {
+        switch scope {
+        case .global:
+            return full ? $appState.settings.fullChargeBoltStyle : $appState.settings.chargeBoltStyle
+        case .badge(let key):
+            return Binding(
+                get: {
+                    let badge = appState.settings.chargeBadgeStyle(key: key)
+                    if let chosen = full ? badge.fullStyle : badge.chargingStyle {
+                        return chosen
+                    }
+                    return full ? appState.settings.fullChargeBoltStyle : appState.settings.chargeBoltStyle
+                },
+                set: { newValue in
+                    var badge = appState.settings.chargeBadgeStyle(key: key)
+                    if full {
+                        badge.fullStyle = newValue
+                    } else {
+                        badge.chargingStyle = newValue
+                    }
+                    appState.settings.setChargeBadgeStyle(badge, key: key)
+                }
+            )
+        }
+    }
+
+    private func boltCustomBinding(scope: ChargeBoltScope, full: Bool) -> Binding<ChargeBoltCustomColors> {
+        switch scope {
+        case .global:
+            return full ? $appState.settings.fullChargeBoltCustom : $appState.settings.chargeBoltCustom
+        case .badge(let key):
+            return Binding(
+                get: {
+                    let badge = appState.settings.chargeBadgeStyle(key: key)
+                    if full {
+                        return badge.fullCustom ?? appState.settings.fullChargeBoltCustom
+                    }
+                    return badge.chargingCustom ?? appState.settings.chargeBoltCustom
+                },
+                set: { newValue in
+                    var badge = appState.settings.chargeBadgeStyle(key: key)
+                    if full {
+                        badge.fullCustom = newValue
+                    } else {
+                        badge.chargingCustom = newValue
+                    }
+                    appState.settings.setChargeBadgeStyle(badge, key: key)
+                }
+            )
         }
     }
 
@@ -3711,7 +3768,7 @@ struct SettingsView: View {
         ), arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
                 editors()
-                chargeBoltControls
+                chargeBoltControls(scope: .global)
                 Text("settings.rings.chargeBadge.note")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -3720,6 +3777,44 @@ struct SettingsView: View {
             .padding(14)
             .frame(width: 300)
             .environment(\.locale, appState.settings.resolvedLocale)
+        }
+    }
+
+    /// One block per part. A two-part ring and a three-part ring each keep their own bolt.
+    @ViewBuilder
+    private func bluetoothChargeBadgeEditors(address: String, ringID: UUID) -> some View {
+        let parts = BluetoothBatteryPart.ordered(
+            appState.settings.bluetoothRingDevices
+                .first { $0.address == address }?
+                .rings.first { $0.id == ringID }?
+                .parts ?? []
+        )
+        let split = parts.count > 1
+        VStack(alignment: .leading, spacing: 8) {
+            if split {
+                Text("settings.rings.chargeBadge")
+                    .font(.subheadline.weight(.semibold))
+            }
+            ForEach(parts) { part in
+                let key = AppSettings.chargeBadgeKey(address: address, ringID: ringID, part: part)
+                VStack(alignment: .leading, spacing: 8) {
+                    chargeBadgeEditor(
+                        key: key,
+                        partTitle: split || part != .single
+                            ? Localization.string(part.localizationKey, language: appState.settings.language)
+                            : nil
+                    )
+                    chargeBoltControls(scope: .badge(key))
+                }
+                .padding(split ? 8 : 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    if split {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color(nsColor: .controlBackgroundColor))
+                    }
+                }
+            }
         }
     }
 
@@ -3946,32 +4041,43 @@ struct SettingsView: View {
            let ring = device.rings.first(where: { $0.id == item.ringID }) {
             let index = device.rings.firstIndex(where: { $0.id == ring.id }) ?? 0
             let catalog: [BluetoothBatteryPart] = device.multi ? [.left, .right, .box] : []
-            VStack(alignment: .leading, spacing: 10) {
-                Text(device.name)
-                    .font(.system(size: 13, weight: .semibold))
-                bluetoothRingEditor(device: device, ring: ring, index: index, catalog: catalog)
-                Divider()
-                ForEach(ring.parts) { part in
-                    chargeBadgeEditor(
-                        key: AppSettings.chargeBadgeKey(address: device.address, ringID: ring.id, part: part),
-                        partTitle: ring.parts.count > 1
-                            ? Localization.string(part.localizationKey, language: appState.settings.language)
-                            : nil
-                    )
-                }
-                Text("settings.rings.chargeBadge.note")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if device.rings.count < 3, device.multi {
-                    Button("settings.rings.bluetooth.addRing") {
-                        appState.settings.addBluetoothDisplayRing(address: device.address)
-                    }
+            let split = ring.parts.count > 1
+            ViewThatFits(in: .vertical) {
+                bluetoothOptionsStack(device: device, ring: ring, index: index, catalog: catalog, split: split)
+                ScrollView {
+                    bluetoothOptionsStack(device: device, ring: ring, index: index, catalog: catalog, split: split)
                 }
             }
-            .padding(14)
-            .frame(width: 320)
+            .frame(width: 340)
+            .frame(maxHeight: split ? 560 : 520)
         }
+    }
+
+    private func bluetoothOptionsStack(
+        device: BluetoothRingDevice,
+        ring: BluetoothDisplayRing,
+        index: Int,
+        catalog: [BluetoothBatteryPart],
+        split: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(device.name)
+                .font(.system(size: 13, weight: .semibold))
+            bluetoothRingEditor(device: device, ring: ring, index: index, catalog: catalog)
+            Divider()
+            bluetoothChargeBadgeEditors(address: device.address, ringID: ring.id)
+            Text(split ? "settings.rings.chargeBadge.note.split" : "settings.rings.chargeBadge.note")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if device.rings.count < 3, device.multi {
+                Button("settings.rings.bluetooth.addRing") {
+                    appState.settings.addBluetoothDisplayRing(address: device.address)
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 340)
     }
 
     private var thermalScaleSummary: String {
@@ -5872,6 +5978,11 @@ private final class RingDragState {
 
 private final class RingItemDragState {
     var itemID: String?
+}
+
+private enum ChargeBoltScope {
+    case global
+    case badge(String)
 }
 
 private struct RingChargeBadgeEditor: View {
