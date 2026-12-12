@@ -355,6 +355,12 @@ final class PowerTelemetryService {
         scheduleIdleTimer()
     }
 
+    /// One extra sample. Does not restart the one-second timer.
+    func refreshNow() {
+        guard popoverOpen else { return }
+        refresh(smooth: true)
+    }
+
     func setPopoverOpen(_ open: Bool) {
         popoverOpen = open
         liveTimer?.invalidate()

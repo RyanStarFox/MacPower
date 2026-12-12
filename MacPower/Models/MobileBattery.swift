@@ -40,6 +40,13 @@ struct MobileBatteryDevice: Equatable, Identifiable, Sendable {
     var isCharging: Bool
     /// On a cable or charger. The bolt appears as soon as this is true, even before the cell is drawing current.
     var externalConnected: Bool = false
+    /// Battery is full while still on power. Apple often clears `BatteryIsCharging` in this state.
+    var fullyCharged: Bool = false
+
+    /// iPhone, iPad, and Apple Watch show a bolt whenever the system would, without the AirPods badge toggle.
+    var showsChargeBolt: Bool {
+        isCharging || externalConnected || fullyCharged
+    }
 
     var displayName: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -80,13 +87,15 @@ enum MobileBatteryParser {
         let name = nonEmptyString(record["name"]) ?? ""
         let charging = bool(record["charging"]) == true
         let external = bool(record["external"]) == true
+        let fullyCharged = bool(record["fullyCharged"]) == true
         return MobileBatteryDevice(
             id: id,
             kind: kind,
             name: name,
             percent: percent,
             isCharging: charging,
-            externalConnected: external
+            externalConnected: external,
+            fullyCharged: fullyCharged
         )
     }
 
@@ -107,8 +116,15 @@ enum MobileBatteryParser {
     }
 
     private static func bool(_ value: Any?) -> Bool? {
-        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return nil }
-        return number.boolValue
+        guard let number = value as? NSNumber else { return nil }
+        if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue }
+        // Older helper builds boxed a real plist boolean as the integer 0 or 1.
+        guard !CFNumberIsFloatType(number) else { return nil }
+        switch number.intValue {
+        case 0 where number.doubleValue == 0: return false
+        case 1 where number.doubleValue == 1: return true
+        default: return nil
+        }
     }
 }
 

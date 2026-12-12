@@ -1834,6 +1834,19 @@ final class RingPlacementTests: XCTestCase {
         settings.moveRingItem(id: RingItem.slot(.memoryPressure).id, toEndOfRow: 1)
         XCTAssertEqual(settings.ringRows[1].map(\.id), [RingItem.slot(.memoryPressure).id])
     }
+
+    func testChargeBadgesStartOnWithWhiteUntilFullAndGreenWhenFull() {
+        let suite = "MacPower.ChargeBoltDefault.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.chargeBoltStyle, .systemWhite)
+        XCTAssertEqual(settings.fullChargeBoltStyle, .fullGreen)
+        XCTAssertTrue(settings.chargeBadgeStyle(key: AppSettings.chargeBadgeKey(slot: .battery)).enabled)
+        settings.setChargeBadgeStyle(.off, key: AppSettings.chargeBadgeKey(slot: .battery))
+        XCTAssertFalse(settings.chargeBadgeStyle(key: AppSettings.chargeBadgeKey(slot: .battery)).enabled)
+    }
 }
 
 @MainActor

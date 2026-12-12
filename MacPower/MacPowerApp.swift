@@ -39,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusItemController?.refreshIcon()
         }
         statusItemController?.refreshIcon(force: true)
+        // One Bluetooth pass before the first panel open, so rings do not pop in later.
+        Task { await state.refreshBluetoothNow() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

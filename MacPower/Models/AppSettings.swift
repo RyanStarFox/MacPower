@@ -476,7 +476,7 @@ final class AppSettings {
         didSet { persistSlotIconColors() }
     }
 
-    /// Charging-badge choices keyed by ring or Bluetooth part. Missing means off.
+    /// Charging-badge choices keyed by ring or Bluetooth part. Missing means on.
     var ringChargeBadges: [String: RingChargeBadgeStyle] {
         didSet { persistRingChargeBadges() }
     }
@@ -522,7 +522,7 @@ final class AppSettings {
     }
 
     func chargeBadgeStyle(key: String) -> RingChargeBadgeStyle {
-        ringChargeBadges[key] ?? .off
+        ringChargeBadges[key] ?? .on
     }
 
     func setChargeBadgeStyle(_ style: RingChargeBadgeStyle, key: String) {
@@ -1666,7 +1666,7 @@ final class AppSettings {
         } else {
             ringChargeBadges = [:]
         }
-        chargeBoltStyle = ChargeBoltStyle(rawValue: defaults.string(forKey: Keys.chargeBoltStyle) ?? "") ?? .systemErase
+        chargeBoltStyle = ChargeBoltStyle(rawValue: defaults.string(forKey: Keys.chargeBoltStyle) ?? "") ?? .systemWhite
         let storedFull = defaults.string(forKey: Keys.fullChargeBoltStyle)
             ?? defaults.string(forKey: Keys.fullChargeBadge)
             ?? ""

@@ -126,6 +126,7 @@ struct RingChargeBadgeStyle: Codable, Equatable, Sendable {
     var samplePercent: Int
 
     static let off = RingChargeBadgeStyle()
+    static let on = RingChargeBadgeStyle(enabled: true)
 
     init(enabled: Bool = false, mode: RingChargeBadgeMode = .systemWhite, samplePercent: Int = 0) {
         self.enabled = enabled
