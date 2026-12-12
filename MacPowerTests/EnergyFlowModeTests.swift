@@ -1847,6 +1847,106 @@ final class RingPlacementTests: XCTestCase {
         settings.setChargeBadgeStyle(.off, key: AppSettings.chargeBadgeKey(slot: .battery))
         XCTAssertFalse(settings.chargeBadgeStyle(key: AppSettings.chargeBadgeKey(slot: .battery)).enabled)
     }
+
+    func testBluetoothChargeBoltDetailPersistsPerPart() {
+        let suite = "MacPower.BluetoothBoltDetail.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        let ringID = UUID()
+        let left = AppSettings.chargeBadgeKey(address: "aa-bb", ringID: ringID, part: .left)
+        let right = AppSettings.chargeBadgeKey(address: "aa-bb", ringID: ringID, part: .right)
+        let box = AppSettings.chargeBadgeKey(address: "aa-bb", ringID: ringID, part: .box)
+        let single = AppSettings.chargeBadgeKey(address: "cc-dd", ringID: ringID, part: .single)
+        XCTAssertEqual(left, "bt:aa-bb:\(ringID.uuidString):left")
+        XCTAssertEqual(single, "bt:cc-dd:\(ringID.uuidString):single")
+
+        var leftStyle = settings.chargeBadgeStyle(key: left)
+        leftStyle.chargingStyle = .oppositeSystem
+        leftStyle.fullStyle = .custom
+        leftStyle.chargingCustom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 1, green: 0, blue: 0),
+            dark: RingIconRGB(red: 0, green: 0, blue: 1)
+        )
+        leftStyle.fullCustom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 0, green: 1, blue: 0),
+            dark: RingIconRGB(red: 1, green: 1, blue: 0)
+        )
+        settings.setChargeBadgeStyle(leftStyle, key: left)
+        settings.setChargeBadgeStyle(
+            RingChargeBadgeStyle(enabled: true, chargingStyle: .systemBlack, fullStyle: .fullGreen),
+            key: right
+        )
+        settings.setChargeBadgeStyle(
+            RingChargeBadgeStyle(enabled: false, chargingStyle: .systemErase, fullStyle: .hidden),
+            key: single
+        )
+
+        let again = AppSettings(defaults: defaults)
+        let storedLeft = again.chargeBadgeStyle(key: left)
+        XCTAssertEqual(storedLeft.chargingStyle, .oppositeSystem)
+        XCTAssertEqual(storedLeft.fullStyle, .custom)
+        XCTAssertEqual(storedLeft.chargingCustom?.light, RingIconRGB(red: 1, green: 0, blue: 0))
+        XCTAssertEqual(storedLeft.chargingCustom?.dark, RingIconRGB(red: 0, green: 0, blue: 1))
+        XCTAssertEqual(storedLeft.fullCustom?.light, RingIconRGB(red: 0, green: 1, blue: 0))
+        XCTAssertEqual(storedLeft.fullCustom?.dark, RingIconRGB(red: 1, green: 1, blue: 0))
+        XCTAssertNotEqual(storedLeft.chargingCustom, storedLeft.fullCustom)
+        XCTAssertEqual(again.chargeBadgeStyle(key: right).chargingStyle, .systemBlack)
+        XCTAssertEqual(again.chargeBadgeStyle(key: right).fullStyle, .fullGreen)
+        XCTAssertFalse(again.chargeBadgeStyle(key: single).enabled)
+        XCTAssertEqual(again.chargeBadgeStyle(key: single).chargingStyle, .systemErase)
+        XCTAssertNil(again.chargeBadgeStyle(key: box).chargingStyle)
+        XCTAssertEqual(again.resolvedChargeBolt(for: again.chargeBadgeStyle(key: box)).charging, .systemWhite)
+        XCTAssertEqual(again.resolvedChargeBolt(for: storedLeft).charging, .oppositeSystem)
+        XCTAssertEqual(again.resolvedChargeBolt(for: storedLeft).full, .custom)
+        XCTAssertEqual(again.chargeBoltStyle, .systemWhite)
+        XCTAssertEqual(again.fullChargeBoltStyle, .fullGreen)
+    }
+
+    func testCustomBoltColorsPersistSeparatelyForLightAndDark() throws {
+        let suite = "MacPower.BoltCustomSplit.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let legacy = try JSONEncoder().encode(RingIconRGB(red: 0.25, green: 0.5, blue: 1))
+        let decoded = try JSONDecoder().decode(ChargeBoltCustomColors.self, from: legacy)
+        XCTAssertEqual(decoded.light, RingIconRGB(red: 0.25, green: 0.5, blue: 1))
+        XCTAssertEqual(decoded.dark, decoded.light)
+
+        defaults.set(legacy, forKey: "chargeBoltCustom")
+        let loaded = AppSettings(defaults: defaults)
+        XCTAssertEqual(loaded.chargeBoltCustom.light, RingIconRGB(red: 0.25, green: 0.5, blue: 1))
+        XCTAssertEqual(loaded.chargeBoltCustom.dark, loaded.chargeBoltCustom.light)
+
+        loaded.chargeBoltCustom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 1, green: 0, blue: 0),
+            dark: RingIconRGB(red: 0, green: 0, blue: 1)
+        )
+        loaded.fullChargeBoltCustom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 0, green: 1, blue: 0),
+            dark: RingIconRGB(red: 1, green: 1, blue: 0)
+        )
+        let again = AppSettings(defaults: defaults)
+        XCTAssertEqual(again.chargeBoltCustom.light, RingIconRGB(red: 1, green: 0, blue: 0))
+        XCTAssertEqual(again.chargeBoltCustom.dark, RingIconRGB(red: 0, green: 0, blue: 1))
+        XCTAssertEqual(again.fullChargeBoltCustom.light, RingIconRGB(red: 0, green: 1, blue: 0))
+        XCTAssertEqual(again.fullChargeBoltCustom.dark, RingIconRGB(red: 1, green: 1, blue: 0))
+        XCTAssertNotEqual(again.chargeBoltCustom, again.fullChargeBoltCustom)
+    }
+
+    func testSavedChargeBadgeWithoutBoltDetailKeepsTheOldChoice() throws {
+        let json = #"{"enabled":false,"mode":"ringColor","samplePercent":40}"#.data(using: .utf8)!
+        let style = try JSONDecoder().decode(RingChargeBadgeStyle.self, from: json)
+        XCTAssertFalse(style.enabled)
+        XCTAssertEqual(style.mode, .ringColor)
+        XCTAssertEqual(style.samplePercent, 40)
+        XCTAssertNil(style.chargingStyle)
+        XCTAssertNil(style.fullStyle)
+        XCTAssertNil(style.chargingCustom)
+        XCTAssertNil(style.fullCustom)
+        XCTAssertEqual(ChargeBoltStyle(rawValue: "oppositeSystem"), .oppositeSystem)
+    }
 }
 
 @MainActor
@@ -1951,5 +2051,122 @@ final class RingChargeBadgeTests: XCTestCase {
         let ns = NSColor(color).usingColorSpace(.sRGB)!
         XCTAssertEqual(ns.redComponent, 1, accuracy: 0.05)
         XCTAssertEqual(ns.blueComponent, 0, accuracy: 0.05)
+    }
+
+    func testOppositeSystemBoltIsBlackInLightAndWhiteInDark() {
+        let custom = ChargeBoltCustomColors(both: RingIconRGB(red: 1, green: 0, blue: 0))
+        let green = Color(red: 0, green: 1, blue: 0)
+        let light = ChargeBoltPaint.color(style: .oppositeSystem, colorScheme: .light, custom: custom, fullGreen: green)!
+        let dark = ChargeBoltPaint.color(style: .oppositeSystem, colorScheme: .dark, custom: custom, fullGreen: green)!
+        assertBolt(light, matches: .black, scheme: .light)
+        assertBolt(dark, matches: .white, scheme: .dark)
+        assertBolt(light, red: 0, green: 0, blue: 0)
+        assertBolt(dark, red: 1, green: 1, blue: 1)
+
+        let followLight = ChargeBoltPaint.color(style: .systemErase, colorScheme: .light, custom: custom, fullGreen: green)!
+        let followDark = ChargeBoltPaint.color(style: .systemErase, colorScheme: .dark, custom: custom, fullGreen: green)!
+        assertBolt(followLight, matches: .white, scheme: .light)
+        assertBolt(followDark, matches: .black, scheme: .dark)
+
+        let systemWhite = ChargeBoltPaint.color(style: .systemWhite, colorScheme: .dark, custom: custom, fullGreen: green)!
+        assertBolt(systemWhite, matches: .white, scheme: .dark)
+        assertBolt(systemWhite, red: 1, green: 1, blue: 1)
+    }
+
+    func testCustomBoltLightAndDarkAreChosenByAppearance() {
+        let custom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 1, green: 0, blue: 0),
+            dark: RingIconRGB(red: 0, green: 0, blue: 1)
+        )
+        let light = ChargeBoltPaint.color(style: .custom, colorScheme: .light, custom: custom, fullGreen: .green)!
+        let dark = ChargeBoltPaint.color(style: .custom, colorScheme: .dark, custom: custom, fullGreen: .green)!
+        assertBolt(light, red: 1, green: 0, blue: 0)
+        assertBolt(dark, red: 0, green: 0, blue: 1)
+    }
+
+    func testChargingAndFullBoltColorsStayIndependent() {
+        let chargingCustom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 1, green: 0, blue: 0),
+            dark: RingIconRGB(red: 0, green: 1, blue: 0)
+        )
+        let fullCustom = ChargeBoltCustomColors(
+            light: RingIconRGB(red: 0, green: 0, blue: 1),
+            dark: RingIconRGB(red: 1, green: 1, blue: 0)
+        )
+        let charging = ChargeBoltPaint.color(
+            percent: 40,
+            chargingStyle: .custom,
+            fullStyle: .custom,
+            chargingCustom: chargingCustom,
+            fullCustom: fullCustom,
+            colorScheme: .light,
+            fullGreen: .green
+        )!
+        let full = ChargeBoltPaint.color(
+            percent: 100,
+            chargingStyle: .custom,
+            fullStyle: .custom,
+            chargingCustom: chargingCustom,
+            fullCustom: fullCustom,
+            colorScheme: .dark,
+            fullGreen: .green
+        )!
+        assertBolt(charging, red: 1, green: 0, blue: 0)
+        assertBolt(full, red: 1, green: 1, blue: 0)
+
+        let belowFull = ChargeBoltPaint.color(
+            percent: 80,
+            chargingStyle: .oppositeSystem,
+            fullStyle: .systemBlack,
+            chargingCustom: chargingCustom,
+            fullCustom: fullCustom,
+            colorScheme: .dark,
+            fullGreen: Color(red: 0, green: 1, blue: 0)
+        )!
+        let atFull = ChargeBoltPaint.color(
+            percent: 100,
+            chargingStyle: .oppositeSystem,
+            fullStyle: .systemBlack,
+            chargingCustom: chargingCustom,
+            fullCustom: fullCustom,
+            colorScheme: .dark,
+            fullGreen: Color(red: 0, green: 1, blue: 0)
+        )!
+        assertBolt(belowFull, matches: .white, scheme: .dark)
+        assertBolt(atFull, matches: .black, scheme: .dark)
+    }
+
+    private func assertBolt(
+        _ color: Color,
+        red: CGFloat,
+        green: CGFloat,
+        blue: CGFloat,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let ns = NSColor(color).usingColorSpace(.sRGB)
+        XCTAssertNotNil(ns, file: file, line: line)
+        XCTAssertEqual(ns?.redComponent ?? -1, red, accuracy: 0.05, file: file, line: line)
+        XCTAssertEqual(ns?.greenComponent ?? -1, green, accuracy: 0.05, file: file, line: line)
+        XCTAssertEqual(ns?.blueComponent ?? -1, blue, accuracy: 0.05, file: file, line: line)
+    }
+
+    private func assertBolt(
+        _ color: Color,
+        matches expected: Color,
+        scheme: ColorScheme,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!
+        var actual: NSColor?
+        var wanted: NSColor?
+        appearance.performAsCurrentDrawingAppearance {
+            actual = NSColor(color).usingColorSpace(.sRGB)
+            wanted = NSColor(expected).usingColorSpace(.sRGB)
+        }
+        XCTAssertEqual(actual?.redComponent ?? -1, wanted?.redComponent ?? -2, accuracy: 0.05, file: file, line: line)
+        XCTAssertEqual(actual?.greenComponent ?? -1, wanted?.greenComponent ?? -2, accuracy: 0.05, file: file, line: line)
+        XCTAssertEqual(actual?.blueComponent ?? -1, wanted?.blueComponent ?? -2, accuracy: 0.05, file: file, line: line)
     }
 }

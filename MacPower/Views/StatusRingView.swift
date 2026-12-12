@@ -696,6 +696,53 @@ private struct RingChargeCutout: View {
     }
 }
 
+enum ChargeBoltPaint {
+    /// Nil hides the bolt. The appearance is the one drawing this ring, so a light panel and a dark menu bar do not share a color.
+    static func color(
+        percent: Int,
+        chargingStyle: ChargeBoltStyle,
+        fullStyle: ChargeBoltStyle,
+        chargingCustom: ChargeBoltCustomColors,
+        fullCustom: ChargeBoltCustomColors,
+        colorScheme: ColorScheme,
+        fullGreen: Color
+    ) -> Color? {
+        let style = ChargeBoltPolicy.style(
+            percent: percent,
+            charging: true,
+            chargingStyle: chargingStyle,
+            fullStyle: fullStyle
+        )
+        let custom = percent >= 100 ? fullCustom : chargingCustom
+        return color(style: style, colorScheme: colorScheme, custom: custom, fullGreen: fullGreen)
+    }
+
+    static func color(
+        style: ChargeBoltStyle,
+        colorScheme: ColorScheme,
+        custom: ChargeBoltCustomColors,
+        fullGreen: Color
+    ) -> Color? {
+        switch style {
+        case .hidden:
+            return nil
+        case .systemBlack:
+            return .black
+        case .systemWhite:
+            return .white
+        case .systemErase:
+            return colorScheme == .dark ? .black : .white
+        case .oppositeSystem:
+            return colorScheme == .dark ? .white : .black
+        case .fullGreen:
+            return fullGreen
+        case .custom:
+            let rgb = colorScheme == .dark ? custom.dark : custom.light
+            return rgb.color
+        }
+    }
+}
+
 enum RingChargeBadgePaint {
     static func color(mode: RingChargeBadgeMode, left: Color, right: Color, samplePercent: Int) -> Color {
         switch mode {

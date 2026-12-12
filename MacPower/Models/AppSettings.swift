@@ -491,26 +491,41 @@ final class AppSettings {
         didSet { store.set(fullChargeBoltStyle.rawValue, forKey: Keys.fullChargeBoltStyle) }
     }
 
-    var chargeBoltCustom: RingIconRGB {
+    var chargeBoltCustom: ChargeBoltCustomColors {
         didSet { persistBoltColor(chargeBoltCustom, key: Keys.chargeBoltCustom) }
     }
 
-    var fullChargeBoltCustom: RingIconRGB {
+    var fullChargeBoltCustom: ChargeBoltCustomColors {
         didSet { persistBoltColor(fullChargeBoltCustom, key: Keys.fullChargeBoltCustom) }
     }
 
-    private func persistBoltColor(_ color: RingIconRGB, key: String) {
+    /// A part with no saved bolt choice keeps the shared charging and full colors.
+    func resolvedChargeBolt(for badge: RingChargeBadgeStyle) -> ResolvedChargeBolt {
+        ResolvedChargeBolt(
+            charging: badge.chargingStyle ?? chargeBoltStyle,
+            full: badge.fullStyle ?? fullChargeBoltStyle,
+            chargingCustom: badge.chargingCustom ?? chargeBoltCustom,
+            fullCustom: badge.fullCustom ?? fullChargeBoltCustom
+        )
+    }
+
+    private func persistBoltColor(_ color: ChargeBoltCustomColors, key: String) {
         if let data = try? JSONEncoder().encode(color) {
             store.set(data, forKey: key)
         }
     }
 
-    private static func boltColor(_ defaults: UserDefaults, key: String, fallback: RingIconRGB) -> RingIconRGB {
-        guard let data = defaults.data(forKey: key),
-              let stored = try? JSONDecoder().decode(RingIconRGB.self, from: data) else {
-            return fallback
+    private static func boltColors(_ defaults: UserDefaults, key: String, fallback: RingIconRGB) -> ChargeBoltCustomColors {
+        guard let data = defaults.data(forKey: key) else {
+            return ChargeBoltCustomColors(both: fallback)
         }
-        return stored
+        if let stored = try? JSONDecoder().decode(ChargeBoltCustomColors.self, from: data) {
+            return stored
+        }
+        if let single = try? JSONDecoder().decode(RingIconRGB.self, from: data) {
+            return ChargeBoltCustomColors(both: single)
+        }
+        return ChargeBoltCustomColors(both: fallback)
     }
 
     static func chargeBadgeKey(slot: RingSlot) -> String {
@@ -1671,8 +1686,8 @@ final class AppSettings {
             ?? defaults.string(forKey: Keys.fullChargeBadge)
             ?? ""
         fullChargeBoltStyle = ChargeBoltStyle(rawValue: storedFull) ?? .fullGreen
-        chargeBoltCustom = Self.boltColor(defaults, key: Keys.chargeBoltCustom, fallback: RingIconRGB(red: 1, green: 1, blue: 1))
-        fullChargeBoltCustom = Self.boltColor(defaults, key: Keys.fullChargeBoltCustom, fallback: RingIconRGB(red: 0.2, green: 0.78, blue: 0.35))
+        chargeBoltCustom = Self.boltColors(defaults, key: Keys.chargeBoltCustom, fallback: RingIconRGB(red: 1, green: 1, blue: 1))
+        fullChargeBoltCustom = Self.boltColors(defaults, key: Keys.fullChargeBoltCustom, fallback: RingIconRGB(red: 0.2, green: 0.78, blue: 0.35))
 
         if defaults.object(forKey: Keys.showEnergyFlow) == nil {
             showEnergyFlow = true

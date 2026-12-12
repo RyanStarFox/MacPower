@@ -19999,6 +19999,54 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Свой цвет" } }
       }
     },
+    "settings.rings.bolt.opposite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Opposite of system colors" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "与系统配色相反" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "與系統配色相反" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム配色の逆" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 색과 반대로" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Contraire des couleurs système" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Gegen die Systemfarben" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Contrario a los colores del sistema" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Oposto às cores do sistema" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Opposto ai colori di sistema" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Противоположно цветам системы" } }
+      }
+    },
+    "settings.rings.bolt.customLight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Light appearance" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "浅色模式" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "淺色模式" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ライトモード" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "라이트 모드" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mode clair" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Heller Modus" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Modo claro" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Modo claro" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Modalità chiara" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Светлый режим" } }
+      }
+    },
+    "settings.rings.bolt.customDark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Dark appearance" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "深色模式" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "深色模式" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ダークモード" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "다크 모드" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mode sombre" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Dunkler Modus" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Modo oscuro" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Modo escuro" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Modalità scura" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Тёмный режим" } }
+      }
+    },
     "settings.rings.fullCharge": {
       "extractionState": "manual",
       "localizations": {
@@ -20066,17 +20114,17 @@
     "settings.rings.fullCharge.note": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Choose the bolt separately while charging and at 100%. System white is a white bolt. Follow appearance uses system black in Dark Mode and system white in Light Mode." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "充电时和充满时各选一种。系统白是白色闪电。跟随系统深浅是深色模式用系统黑，浅色模式用系统白。" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "充電時和充滿時各選一種。系統白是白色閃電。跟隨系統深淺是深色模式用系統黑，淺色模式用系統白。" } },
-        "ja": { "stringUnit": { "state": "translated", "value": "充電中と満充電で別々に選べます。システム白は白い稲妻です。システムに合わせるは、ダークで黒、ライトで白です。" } },
-        "ko": { "stringUnit": { "state": "translated", "value": "충전 중과 100%일 때를 따로 고릅니다. 시스템 흰색은 흰 번개입니다. 시스템 명암에 맞추면 다크에서는 검정, 라이트에서는 흰색입니다." } },
-        "fr": { "stringUnit": { "state": "translated", "value": "Choix séparé pendant la charge et à 100 %. Le blanc système est un éclair blanc. Suivre l’apparence utilise le noir en mode sombre et le blanc en mode clair." } },
-        "de": { "stringUnit": { "state": "translated", "value": "Getrennte Wahl beim Laden und bei 100 %. Systemweiß ist ein weißer Blitz. Nach Erscheinungsbild: schwarz im Dunkelmodus, weiß im Hellmodus." } },
-        "es": { "stringUnit": { "state": "translated", "value": "Elige por separado al cargar y al 100 %. El blanco del sistema es un rayo blanco. Seguir el sistema usa negro en modo oscuro y blanco en modo claro." } },
-        "pt-BR": { "stringUnit": { "state": "translated", "value": "Escolha separada durante a carga e em 100%. Branco do sistema é um raio branco. Seguir o sistema usa preto no modo escuro e branco no modo claro." } },
-        "it": { "stringUnit": { "state": "translated", "value": "Scelta separata in carica e al 100%. Il bianco di sistema è un fulmine bianco. Seguire il sistema usa nero in modalità scura e bianco in modalità chiara." } },
-        "ru": { "stringUnit": { "state": "translated", "value": "Отдельный выбор при зарядке и при 100 %. Системный белый — белая молния. По оформлению: чёрная в тёмном режиме и белая в светлом." } }
+        "en": { "stringUnit": { "state": "translated", "value": "Choose the bolt separately while charging and at 100%. System white is a white bolt. Follow appearance uses system black in Dark Mode and system white in Light Mode. Opposite of system colors uses system black in Light Mode and system white in Dark Mode. Custom sets light and dark separately." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "充电时和充满时各选一种。系统白是白色闪电。跟随系统深浅是深色模式用系统黑，浅色模式用系统白。与系统配色相反是浅色模式用系统黑，深色模式用系统白。自定义可以分别设置浅色和深色。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "充電時和充滿時各選一種。系統白是白色閃電。跟隨系統深淺是深色模式用系統黑，淺色模式用系統白。與系統配色相反是淺色模式用系統黑，深色模式用系統白。自訂可以分別設定淺色和深色。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "充電中と満充電で別々に選べます。システム白は白い稲妻です。システムに合わせるは、ダークで黒、ライトで白です。システム配色の逆は、ライトで黒、ダークで白です。カスタムはライトとダークを別々に選べます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "충전 중과 100%일 때를 따로 고릅니다. 시스템 흰색은 흰 번개입니다. 시스템 명암에 맞추면 다크에서는 검정, 라이트에서는 흰색입니다. 시스템 색과 반대로는 라이트에서 검정, 다크에서 흰색입니다. 사용자 지정은 라이트와 다크를 따로 정합니다." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Choix séparé pendant la charge et à 100 %. Le blanc système est un éclair blanc. Suivre l’apparence utilise le noir en mode sombre et le blanc en mode clair. L’opposé des couleurs système utilise le noir en mode clair et le blanc en mode sombre. La couleur personnalisée se règle séparément pour le clair et le sombre." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Getrennte Wahl beim Laden und bei 100 %. Systemweiß ist ein weißer Blitz. Nach Erscheinungsbild: schwarz im Dunkelmodus, weiß im Hellmodus. Gegen die Systemfarben: schwarz im Hellmodus, weiß im Dunkelmodus. Eigene Farbe stellt hell und dunkel getrennt ein." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Elige por separado al cargar y al 100 %. El blanco del sistema es un rayo blanco. Seguir el sistema usa negro en modo oscuro y blanco en modo claro. Lo contrario a los colores del sistema usa negro en modo claro y blanco en modo oscuro. El color personalizado se elige por separado para claro y oscuro." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Escolha separada durante a carga e em 100%. Branco do sistema é um raio branco. Seguir o sistema usa preto no modo escuro e branco no modo claro. O oposto às cores do sistema usa preto no modo claro e branco no modo escuro. A cor personalizada define claro e escuro separadamente." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Scelta separata in carica e al 100%. Il bianco di sistema è un fulmine bianco. Seguire il sistema usa nero in modalità scura e bianco in modalità chiara. L’opposto ai colori di sistema usa nero in modalità chiara e bianco in modalità scura. Il colore personalizzato imposta chiaro e scuro separatamente." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отдельный выбор при зарядке и при 100 %. Системный белый — белая молния. По оформлению: чёрная в тёмном режиме и белая в светлом. Противоположно цветам системы: чёрная в светлом режиме и белая в тёмном. Свой цвет задаётся отдельно для светлого и тёмного." } }
       }
     },
     "settings.rings.chargeBadge": {
@@ -20109,6 +20157,22 @@
         "pt-BR": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
         "it": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } },
         "ru": { "stringUnit": { "state": "translated", "value": "Shown on the top of the ring while this battery is charging." } }
+      }
+    },
+    "settings.rings.chargeBadge.note.split": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "While that part is charging, the bolt sits in the middle of its arc. Left, right, and the case are set separately." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这一部分正在充电时，闪电标在对应圆弧的中间。双拼和三拼的左耳、右耳、充电盒各自设置。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這一部分正在充電時，閃電標在對應圓弧的中間。雙拼和三拼的左耳、右耳、充電盒各自設定。" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "その部分が充電中のとき、稲妻はその円弧の中央に出ます。左右とケースは別々に選べます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "해당 부분이 충전 중일 때 번개는 그 호의 가운데에 나옵니다. 왼쪽, 오른쪽, 케이스는 따로 고릅니다." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Pendant la charge de cette partie, l’éclair est au milieu de son arc. Gauche, droite et boîtier se règlent séparément." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Während dieser Teil lädt, sitzt der Blitz in der Mitte seines Bogens. Links, rechts und das Etui werden getrennt gewählt." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mientras esa parte se carga, el rayo queda en el centro de su arco. Izquierdo, derecho y estuche se eligen por separado." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Enquanto essa parte carrega, o raio fica no meio do arco. Esquerdo, direito e estojo são definidos separadamente." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Mentre quella parte è in carica, il fulmine sta al centro del suo arco. Sinistro, destro e custodia si impostano separatamente." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Пока эта часть заряжается, молния стоит посередине своей дуги. Левый, правый и футляр настраиваются отдельно." } }
       }
     },
     "settings.rings.chargeBadge.white": {
