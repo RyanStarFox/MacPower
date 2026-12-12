@@ -188,6 +188,28 @@ final class ReleaseNotesTests: XCTestCase {
         XCTAssertTrue(ReleaseNotes.shouldPresentWhatsNew(stored: "1.2.14", current: "1.3.0"))
         XCTAssertFalse(ReleaseNotes.shouldPresentWhatsNew(stored: "1.3.0", current: "1.3.0"))
     }
+
+    func testQuickStartShowsOnFirstInstallAndNotOnUpdate() {
+        XCTAssertTrue(QuickStartPrompt.shouldPresent(storedVersion: nil, stillPending: false))
+        XCTAssertTrue(QuickStartPrompt.shouldPresent(storedVersion: "2.4.0", stillPending: true))
+        XCTAssertFalse(QuickStartPrompt.shouldPresent(storedVersion: "2.4.0", stillPending: false))
+        XCTAssertFalse(QuickStartPrompt.shouldPresent(storedVersion: "2.3.0", stillPending: false))
+    }
+
+    func testQuickStartChaptersAreShortLists() {
+        XCTAssertEqual(QuickStartChapter.allCases.map(\.titleKey), [
+            "quickStart.what.title",
+            "quickStart.customize.title",
+            "quickStart.devices.title",
+            "quickStart.bluetooth.title",
+        ])
+        for chapter in QuickStartChapter.allCases {
+            XCTAssertGreaterThanOrEqual(chapter.pointKeys.count, 2)
+            XCTAssertLessThanOrEqual(chapter.pointKeys.count, 4)
+        }
+        let points = QuickStartChapter.allCases.flatMap(\.pointKeys)
+        XCTAssertEqual(Set(points).count, points.count)
+    }
 }
 
 final class AutoUpdateSettingsTests: XCTestCase {
