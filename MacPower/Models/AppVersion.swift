@@ -142,3 +142,42 @@ struct ReleaseNotes: Equatable, Sendable {
         return keys.filter { seen.insert($0).inserted }
     }
 }
+
+/// One Quick Start card: a large title and a short list of points.
+/// The same four cards appear in the first-launch window and in Settings.
+enum QuickStartChapter: String, CaseIterable, Identifiable {
+    case purpose, customize, devices, accessories
+
+    var id: String { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .purpose: "quickStart.what.title"
+        case .customize: "quickStart.customize.title"
+        case .devices: "quickStart.devices.title"
+        case .accessories: "quickStart.bluetooth.title"
+        }
+    }
+
+    var pointKeys: [String] {
+        switch self {
+        case .purpose:
+            ["quickStart.what.1", "quickStart.what.2", "quickStart.what.3"]
+        case .customize:
+            ["quickStart.customize.1", "quickStart.customize.2"]
+        case .devices:
+            ["quickStart.devices.1", "quickStart.devices.2", "quickStart.devices.3"]
+        case .accessories:
+            ["quickStart.bluetooth.1", "quickStart.bluetooth.2"]
+        }
+    }
+}
+
+enum QuickStartPrompt {
+    /// A first install has no stored version. Login can record the version before
+    /// anyone is there to read the panel, and that launch leaves the prompt pending.
+    /// An update already has a stored version and is not pending.
+    static func shouldPresent(storedVersion: String?, stillPending: Bool) -> Bool {
+        stillPending || storedVersion == nil
+    }
+}

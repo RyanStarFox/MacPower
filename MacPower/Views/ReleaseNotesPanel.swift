@@ -518,3 +518,628 @@ private struct UpdateInstallBar: NSViewRepresentable {
         }
     }
 }
+
+/// The first-launch Quick Start page. Skip and 知道了 both dismiss it.
+enum QuickStartPanel {
+    @MainActor private static var window: NSWindow?
+    @MainActor private static var restoreAccessoryWhenIdle = false
+
+    @MainActor
+    static func present(language: AppLanguage, onDismiss: @escaping () -> Void) {
+        guard window == nil else { return }
+        let box = QuickStartDismissBox()
+        let hosting = NSHostingView(rootView: QuickStartLaunchView(language: language, dismiss: box))
+        let screenHeight = NSScreen.main?.visibleFrame.height ?? 900
+        hosting.layoutSubtreeIfNeeded()
+        let fitted = hosting.fittingSize
+        let height = min(max(fitted.height, 440), screenHeight - 48)
+        let panel = ReleaseNotesWindow(
+            contentRect: NSRect(x: 0, y: 0, width: QuickStartMetrics.width, height: height),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = hosting
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .normal
+        panel.isMovableByWindowBackground = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.setContentSize(NSSize(width: QuickStartMetrics.width, height: height))
+        hosting.sizingOptions = []
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = 16
+        hosting.layer?.masksToBounds = true
+        box.window = panel
+        box.onDismiss = {
+            window = nil
+            onDismiss()
+            restoreAccessoryIfIdle()
+        }
+        if NSApp.activationPolicy() == .accessory {
+            restoreAccessoryWhenIdle = true
+            NSApp.setActivationPolicy(.regular)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        panel.center()
+        panel.invalidateShadow()
+        window = panel
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    @MainActor
+    private static func restoreAccessoryIfIdle() {
+        guard restoreAccessoryWhenIdle else { return }
+        let keepsRegular = NSApp.windows.contains { other in
+            other.isVisible && other.canBecomeMain
+        }
+        guard !keepsRegular else { return }
+        restoreAccessoryWhenIdle = false
+        NSApp.setActivationPolicy(.accessory)
+    }
+}
+
+private final class QuickStartDismissBox {
+    weak var window: NSWindow?
+    var onDismiss: () -> Void = {}
+    private var closed = false
+
+    func close() {
+        guard !closed else { return }
+        closed = true
+        window?.orderOut(nil)
+        window = nil
+        onDismiss()
+    }
+}
+
+private enum QuickStartMetrics {
+    /// Compact enough that the centered preview and left-aligned text share one visual column.
+    static let width: CGFloat = 480
+    /// Horizontal margin inside the first-launch window.
+    static let horizontalPadding: CGFloat = 36
+    /// Fixed height for the visual preview stage inside every page.
+    static let previewHeight: CGFloat = 190
+    /// Fixed total page content height so the bottom buttons never move.
+    static let cardHeight: CGFloat = 326
+    /// Consistent trailing button width so Skip never shifts horizontally when Next becomes Done.
+    static let primaryButtonMinWidth: CGFloat = 84
+}
+
+/// One card at a time, shared by Settings and the first-launch window.
+/// Pass `onFinish` for the first-launch window so Skip and Done can close it.
+struct QuickStartBook: View {
+    var language: AppLanguage
+    var onFinish: (() -> Void)? = nil
+
+    @State private var index = 0
+
+    private var pages: [QuickStartChapter] { Array(QuickStartChapter.allCases) }
+
+    var body: some View {
+        let page = pages[index]
+        let last = index == pages.count - 1
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    ForEach(pages.indices, id: \.self) { pageIndex in
+                        Button {
+                            turn(to: pageIndex)
+                        } label: {
+                            Capsule()
+                                .fill(pageIndex == index ? Color.accentColor : Color.primary.opacity(0.18))
+                                .frame(width: pageIndex == index ? 18 : 6, height: 6)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Localization.string(
+                            "tutorial.pageOf %lld %lld",
+                            language: language,
+                            pageIndex + 1,
+                            pages.count
+                        ))
+                    }
+                }
+                Spacer(minLength: 8)
+                Text(Localization.string(
+                    "tutorial.pageOf %lld %lld",
+                    language: language,
+                    index + 1,
+                    pages.count
+                ))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            }
+
+            QuickStartTopicCard(
+                chapter: page,
+                language: language,
+                title: Localization.string(page.titleKey, language: language),
+                points: page.pointKeys.map { Localization.string($0, language: language) }
+            )
+
+            HStack(spacing: 8) {
+                Button(Localization.string("tutorial.previous", language: language)) {
+                    turn(to: index - 1)
+                }
+                .disabled(index == 0)
+                .keyboardShortcut(.leftArrow, modifiers: [])
+
+                Spacer(minLength: 8)
+
+                if let onFinish {
+                    Button(Localization.string("quickStart.skip", language: language)) {
+                        onFinish()
+                    }
+                    .keyboardShortcut(.cancelAction)
+                }
+                if last, let onFinish {
+                    Button {
+                        onFinish()
+                    } label: {
+                        Text(Localization.string("welcome.done", language: language))
+                            .frame(minWidth: QuickStartMetrics.primaryButtonMinWidth)
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                } else {
+                    Button {
+                        turn(to: index + 1)
+                    } label: {
+                        Text(Localization.string("tutorial.next", language: language))
+                            .frame(minWidth: QuickStartMetrics.primaryButtonMinWidth)
+                    }
+                    .disabled(last)
+                    .modifier(QuickStartAdvanceShortcut(active: !last))
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            .controlSize(.large)
+        }
+    }
+
+    private func turn(to newIndex: Int) {
+        guard pages.indices.contains(newIndex) else { return }
+        index = newIndex
+    }
+}
+
+/// Return moves to the next card. A disabled Next on the last settings page
+/// must not keep the shortcut, or it swallows the key.
+private struct QuickStartAdvanceShortcut: ViewModifier {
+    var active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.keyboardShortcut(.defaultAction)
+        } else {
+            content
+        }
+    }
+}
+
+/// One topic: a live UI preview, a large title, and a short bullet list.
+struct QuickStartTopicCard: View {
+    var chapter: QuickStartChapter
+    var language: AppLanguage
+    var title: String
+    var points: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            QuickStartIllustration(chapter: chapter, language: language)
+                .frame(maxWidth: .infinity)
+                .frame(height: QuickStartMetrics.previewHeight)
+                .clipped()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(title)
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("•")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 12, alignment: .center)
+                            Text(point)
+                                .font(.system(size: 13))
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: QuickStartMetrics.cardHeight, alignment: .topLeading)
+    }
+}
+
+/// Real MacPower UI previews for each Quick Start card, rendered live so they
+/// match the user's light/dark appearance and language.
+private struct QuickStartIllustration: View {
+    var chapter: QuickStartChapter
+    var language: AppLanguage
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        switch chapter {
+        case .purpose:
+            purposePreview
+        case .customize:
+            customizePreview
+        case .devices:
+            devicesPreview
+        case .accessories:
+            accessoriesPreview
+        }
+    }
+
+    /// Page 1: Mini popover showing Battery, CPU, GPU, Memory, Network rings + live Energy Flow.
+    private var purposePreview: some View {
+        let tint = RingTintSettings.semantic
+        let icons = RingIconSettings.classic
+        let battery = tint.scheme(for: .battery).colors(percent: 86)
+        let cpu = tint.scheme(for: .cpu).colors(percent: 28)
+        let gpu = tint.scheme(for: .gpu).colors(percent: 41)
+        let memory = tint.scheme(for: .memory).colors(percent: 64)
+        let downColor = tint.scheme(forSegment: .download).colors(percent: 62).left
+        let upColor = tint.scheme(forSegment: .upload).colors(percent: 38).left
+        let snapshot = PowerSnapshot(
+            hasBattery: true,
+            percent: 86,
+            isCharging: true,
+            externalConnected: true,
+            fullyCharged: false,
+            adapterCeilingWatts: 70,
+            adapterInWatts: 48,
+            systemLoadWatts: 14,
+            batteryWatts: 34,
+            remainingCapacityWh: 58,
+            missingCapacityWh: 9,
+            systemTimeToEmptyMinutes: nil,
+            systemTimeToFullMinutes: 28,
+            timeToEmptyMinutes: nil,
+            timeToFullMinutes: 28,
+            flowMode: .charging
+        )
+        return VStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 6) {
+                StatusRingView(
+                    percent: 86,
+                    fillLeft: battery.left,
+                    fillRight: battery.right,
+                    caption: Localization.string(RingKind.battery.captionKey, language: language, 86),
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.battery),
+                    chargeMarks: RingChargeMark.placed([battery.left])
+                )
+                .frame(width: 72)
+
+                StatusRingView(
+                    percent: 28,
+                    fillLeft: cpu.left,
+                    fillRight: cpu.right,
+                    caption: Localization.string(RingKind.cpu.captionKey, language: language, 28),
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.cpu)
+                )
+                .frame(width: 72)
+
+                StatusRingView(
+                    percent: 41,
+                    fillLeft: gpu.left,
+                    fillRight: gpu.right,
+                    caption: Localization.string(RingKind.gpu.captionKey, language: language, 41),
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.gpu)
+                )
+                .frame(width: 72)
+
+                StatusRingView(
+                    percent: 64,
+                    fillLeft: memory.left,
+                    fillRight: memory.right,
+                    caption: Localization.string(RingKind.memory.captionKey, language: language, 64),
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.memory)
+                )
+                .frame(width: 72)
+
+                SpeedPairRingView(
+                    downloadProgress: 0.62,
+                    uploadProgress: 0.34,
+                    downloadCaption: "2.4 MB/s",
+                    uploadCaption: "420 KB/s",
+                    accessibilityValue: "",
+                    downloadColor: downColor,
+                    uploadColor: upColor
+                )
+                .frame(width: 72)
+            }
+
+            EnergyFlowView(
+                snapshot: snapshot,
+                theme: AppTheme.resolved(palette: .system, colorScheme: colorScheme),
+                flowTint: .semantic,
+                isAnimating: false,
+                motion: .particles,
+                pulseFlowIcons: false,
+                language: language,
+                showsFooter: false
+            )
+            .frame(width: 372)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            Color(nsColor: .windowBackgroundColor).opacity(0.88),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
+        }
+        .scaleEffect(0.78)
+    }
+
+    /// Page 2: Customized menu bar battery icons + colorful ring themes.
+    private var customizePreview: some View {
+        let icons = RingIconSettings.classic
+        return VStack(spacing: 14) {
+            HStack(spacing: 18) {
+                menuBarSample(percent: 92, flowMode: .charging, style: .systemPercentInside, swatch: .systemGreen)
+                menuBarSample(percent: 68, flowMode: .discharging, style: .classicBeside, swatch: .custom(red: 0.18, green: 0.72, blue: 0.96))
+                menuBarSample(percent: 45, flowMode: .adapterHold, style: .outlinePercentInside, swatch: .systemOrange)
+                menuBarSample(percent: 82, flowMode: .charging, style: .systemPercentInside, swatch: .custom(red: 0.68, green: 0.36, blue: 0.94))
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .background(
+                Color(nsColor: .windowBackgroundColor).opacity(0.85),
+                in: Capsule()
+            )
+            .overlay {
+                Capsule()
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+            }
+
+            HStack(alignment: .top, spacing: 18) {
+                StatusRingView(
+                    percent: 88,
+                    fillLeft: Color(red: 0.20, green: 0.80, blue: 0.45),
+                    fillRight: Color(red: 0.14, green: 0.72, blue: 0.68),
+                    caption: "88%",
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.battery)
+                )
+                .frame(width: 72)
+
+                StatusRingView(
+                    percent: 54,
+                    fillLeft: Color(red: 0.22, green: 0.56, blue: 0.98),
+                    fillRight: Color(red: 0.44, green: 0.38, blue: 0.96),
+                    caption: "54%",
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.cpu)
+                )
+                .frame(width: 72)
+
+                StatusRingView(
+                    percent: 72,
+                    fillLeft: Color(red: 0.98, green: 0.58, blue: 0.16),
+                    fillRight: Color(red: 0.96, green: 0.34, blue: 0.36),
+                    caption: "72%",
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.gpu)
+                )
+                .frame(width: 72)
+
+                StatusRingView(
+                    percent: 63,
+                    fillLeft: Color(red: 0.82, green: 0.36, blue: 0.92),
+                    fillRight: Color(red: 0.96, green: 0.38, blue: 0.62),
+                    caption: "63%",
+                    accessibilityName: "",
+                    glyph: icons.slot(for: RingKind.memory)
+                )
+                .frame(width: 72)
+            }
+        }
+        .id(colorScheme)
+    }
+
+    /// Page 3: iPhone, Apple Watch, and iPad battery rings + cable-to-Wi-Fi visual cue.
+    private var devicesPreview: some View {
+        let green = Color(red: 0.22, green: 0.78, blue: 0.44)
+        let mint = Color(red: 0.18, green: 0.74, blue: 0.66)
+        let blue = Color(red: 0.24, green: 0.58, blue: 0.96)
+        return VStack(spacing: 14) {
+            HStack(alignment: .top, spacing: 26) {
+                StatusRingView(
+                    percent: 84,
+                    fillLeft: green,
+                    fillRight: green,
+                    caption: "iPhone 84%",
+                    accessibilityName: "",
+                    glyph: .system("iphone"),
+                    chargeMarks: RingChargeMark.placed([green])
+                )
+                .frame(width: 82)
+
+                StatusRingView(
+                    percent: 72,
+                    fillLeft: mint,
+                    fillRight: mint,
+                    caption: "Watch 72%",
+                    accessibilityName: "",
+                    glyph: .system("applewatch")
+                )
+                .frame(width: 82)
+
+                StatusRingView(
+                    percent: 91,
+                    fillLeft: blue,
+                    fillRight: blue,
+                    caption: "iPad 91%",
+                    accessibilityName: "",
+                    glyph: .system("ipad")
+                )
+                .frame(width: 82)
+            }
+
+            HStack(spacing: 10) {
+                Label("USB", systemImage: "cable.connector")
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                Label("Wi-Fi", systemImage: "wifi")
+            }
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(
+                Color(nsColor: .windowBackgroundColor).opacity(0.85),
+                in: Capsule()
+            )
+            .overlay {
+                Capsule()
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+            }
+        }
+    }
+
+    /// Page 4: Combined AirPods 3-segment ring (L / R / Case), Keyboard, and Headphones.
+    private var accessoriesPreview: some View {
+        let green = Color(red: 0.22, green: 0.78, blue: 0.44)
+        let amber = Color(red: 0.96, green: 0.62, blue: 0.18)
+        let cyan = Color(red: 0.22, green: 0.68, blue: 0.94)
+        return HStack(alignment: .top, spacing: 26) {
+            MeterRingView(
+                segments: [
+                    .init(progress: 0.90, color: green, caption: "R 90%"),
+                    .init(progress: 0.65, color: amber, caption: "65%"),
+                    .init(progress: 0.95, color: green, caption: "L 95%")
+                ],
+                glyph: .system("airpodspro"),
+                glyphTint: nil,
+                accessibilityValue: "",
+                chargeMarks: [RingChargeMark(color: amber, slot: 0, angle: RingChargeLayout.meterCenters[1])]
+            )
+            .frame(width: 96)
+
+            StatusRingView(
+                percent: 78,
+                fillLeft: cyan,
+                fillRight: cyan,
+                caption: "78%",
+                accessibilityName: "",
+                glyph: .system("keyboard")
+            )
+            .frame(width: 82)
+
+            StatusRingView(
+                percent: 82,
+                fillLeft: green,
+                fillRight: green,
+                caption: "82%",
+                accessibilityName: "",
+                glyph: .system("headphones")
+            )
+            .frame(width: 82)
+        }
+    }
+
+    private func menuBarSample(
+        percent: Double,
+        flowMode: EnergyFlowMode,
+        style: MenuBarIconStyle,
+        swatch: MenuBarTintSwatch
+    ) -> some View {
+        let appearance = NSApp.effectiveAppearance
+        let tint = MenuBarTintScheme(
+            preset: .custom,
+            mode: .always,
+            bands: [MenuBarTintBand(throughPercent: 100, swatch: swatch)]
+        )
+        let snapshot = PowerSnapshot(
+            hasBattery: true,
+            percent: percent,
+            isCharging: flowMode == .charging,
+            externalConnected: flowMode != .discharging,
+            fullyCharged: false,
+            adapterCeilingWatts: flowMode == .discharging ? 0 : 70,
+            adapterInWatts: flowMode == .discharging ? 0 : 45,
+            systemLoadWatts: 12,
+            batteryWatts: flowMode == .charging ? 30 : -12,
+            remainingCapacityWh: 50,
+            missingCapacityWh: 10,
+            systemTimeToEmptyMinutes: nil,
+            systemTimeToFullMinutes: nil,
+            timeToEmptyMinutes: nil,
+            timeToFullMinutes: nil,
+            flowMode: flowMode
+        )
+        let fill = tint.fill(percent: percent, flowMode: flowMode, appearance: appearance)
+        let image = MenuBarBatteryRenderer.image(
+            snapshot: snapshot,
+            style: style,
+            fill: fill,
+            appearance: appearance,
+            showChargeGlyphs: true
+        )
+        let scale: CGFloat = 1.45
+        return HStack(spacing: 3) {
+            Image(nsImage: image)
+                .renderingMode(.original)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: image.size.width * scale, height: image.size.height * scale)
+            if style.showsPercentBeside {
+                Text("\(Int(percent))%")
+                    .font(.system(size: 11 * scale, weight: .medium))
+                    .monospacedDigit()
+            }
+        }
+        .frame(height: 24)
+    }
+}
+
+/// First-launch page. The book matches Settings; this view only adds the title.
+private struct QuickStartLaunchView: View {
+    var language: AppLanguage
+    var dismiss: QuickStartDismissBox
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Localization.string("settings.tab.quickStart", language: language))
+                .font(.system(size: 26, weight: .bold))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, QuickStartMetrics.horizontalPadding)
+                .padding(.top, 24)
+                .padding(.bottom, 4)
+
+            QuickStartBook(language: language) {
+                dismiss.close()
+            }
+            .padding(.horizontal, QuickStartMetrics.horizontalPadding)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .frame(width: QuickStartMetrics.width, alignment: .topLeading)
+        .fixedSize(horizontal: true, vertical: true)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .onExitCommand { dismiss.close() }
+    }
+}

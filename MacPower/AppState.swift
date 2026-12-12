@@ -672,12 +672,27 @@ final class AppState {
         )
     }
 
-    /// Login starts with no window. The first time someone opens the app, settings
-    /// comes up with the menu-bar guide. Later launches only show update notes.
+    /// Login starts with no window. A first install shows the Quick Start panel.
+    /// An update only shows that version's notes. A launch from before the welcome
+    /// guide still opens that guide once.
     private func presentStartupUI() {
         guard !Self.isRunningTests else { return }
         if launchedAtLogin {
+            // Nobody is at the Mac yet. Remember a first install so the next
+            // interactive launch can show Quick Start, then record the version
+            // so that later open is not treated as an update.
+            if UserDefaults.standard.string(forKey: Self.whatsNewKey) == nil {
+                UserDefaults.standard.set(true, forKey: Self.pendingQuickStartKey)
+            }
             UserDefaults.standard.set(Self.marketingVersion, forKey: Self.whatsNewKey)
+            return
+        }
+        let storedVersion = UserDefaults.standard.string(forKey: Self.whatsNewKey)
+        let quickStartPending = UserDefaults.standard.bool(forKey: Self.pendingQuickStartKey)
+        if QuickStartPrompt.shouldPresent(storedVersion: storedVersion, stillPending: quickStartPending) {
+            UserDefaults.standard.set(Self.marketingVersion, forKey: Self.whatsNewKey)
+            UserDefaults.standard.set(true, forKey: Self.pendingQuickStartKey)
+            presentQuickStart()
             return
         }
         if !UserDefaults.standard.bool(forKey: Self.welcomeKey) {
@@ -689,6 +704,21 @@ final class AppState {
             return
         }
         presentWhatsNewIfNeeded()
+    }
+
+    private func presentQuickStart() {
+        let language = settings.language
+        DispatchQueue.main.async { [weak self] in
+            QuickStartPanel.present(language: language) {
+                self?.finishQuickStart()
+            }
+        }
+    }
+
+    /// Skip and 知道了 both mean the first-launch panel has been seen.
+    private func finishQuickStart() {
+        UserDefaults.standard.set(false, forKey: Self.pendingQuickStartKey)
+        UserDefaults.standard.set(true, forKey: Self.welcomeKey)
     }
 
     func completeWelcomeGuide() {
@@ -730,6 +760,7 @@ final class AppState {
 
     private static let whatsNewKey = "lastLaunchedMarketingVersion"
     private static let welcomeKey = "didCompleteWelcomeGuide"
+    private static let pendingQuickStartKey = "pendingQuickStart"
     private static let deferredUpdateKey = "deferredUpdateTag"
 
     func openSettings() {

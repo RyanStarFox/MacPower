@@ -771,7 +771,7 @@ private struct SettingsSidebarRow: View {
 
 struct SettingsView: View {
     fileprivate enum Pane: String, CaseIterable, Identifiable {
-        case general, panel, tutorial, menuBar, rings, flow, topApps, lowPower, localIP, batteryCycle, about
+        case general, panel, tutorial, quickStart, menuBar, rings, flow, topApps, lowPower, localIP, batteryCycle, about
         var id: String { rawValue }
     }
 
@@ -948,6 +948,7 @@ struct SettingsView: View {
             ],
             [
                 entry(.tutorial, "settings.tab.tutorial", symbol("book.closed.fill", 0.6), .blue),
+                entry(.quickStart, "settings.tab.quickStart", symbol("sparkles", 0.62), .cyan),
                 entry(.about, "settings.tab.about", symbol("info.circle", 0.62), .gray),
             ],
         ]
@@ -1006,6 +1007,8 @@ struct SettingsView: View {
         let content = Group {
             if pane == .tutorial {
                 tutorialPane
+            } else if pane == .quickStart {
+                quickStartPane
             } else {
                 settingsForm
             }
@@ -1162,6 +1165,7 @@ struct SettingsView: View {
                 tutorialNote(title: "settings.rings.layout", "tutorial.rings.rows")
                 tutorialNote(title: "settings.rings.bluetooth", "tutorial.rings.bluetooth")
                 tutorialNote(title: "settings.rings.appleDevices", "tutorial.rings.appleDevices")
+                tutorialNote(title: "settings.rings.chargeBadge", "tutorial.rings.chargeBadge")
                 tutorialNote(title: "settings.icon.tint.preset", "tutorial.rings.colors")
                 tutorialNote(title: "settings.rings.scale", "tutorial.rings.scale")
                 tutorialNote(title: "settings.rings.thermalState", "tutorial.rings.thermal")
@@ -2059,7 +2063,7 @@ struct SettingsView: View {
             case .localIP: localIPSections
             case .batteryCycle: batteryCycleSections
             case .about: aboutSections
-            case .tutorial: EmptyView()
+            case .quickStart, .tutorial: EmptyView()
             }
         }
         .id(pane)
@@ -2069,6 +2073,14 @@ struct SettingsView: View {
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(SettingsFormWidthLock())
+    }
+
+    /// The same one-card pages as the first-launch window.
+    private var quickStartPane: some View {
+        QuickStartBook(language: appState.settings.language)
+            .padding(.horizontal, 36)
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
 

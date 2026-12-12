@@ -15507,6 +15507,262 @@
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "知道了" } }
       }
     },
+    "settings.tab.quickStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Schnellstart" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Quick Start" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Inicio rápido" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Démarrage rapide" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Avvio rapido" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "クイックスタート" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "빠른 시작" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Início rápido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Быстрый старт" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "快速入门" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "快速入門" } }
+      }
+    },
+    "quickStart.skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Überspringen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Skip" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Omitir" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Passer" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Salta" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "スキップ" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "건너뛰기" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Pular" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Пропустить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "跳过" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "跳過" } }
+      }
+    },
+    "quickStart.what.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Wozu diese App da ist" } },
+        "en": { "stringUnit": { "state": "translated", "value": "What this app is for" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Para qué es esta app" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "À quoi sert cette app" } },
+        "it": { "stringUnit": { "state": "translated", "value": "A cosa serve questa app" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このアプリは何をするの" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이 앱은 무엇을 하나요" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Para que serve este app" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Для чего это приложение" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这个软件是做什么的" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這個軟體是做什麼的" } }
+      }
+    },
+    "quickStart.what.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "So läuft dein Mac: CPU, GPU, Speicher, Akku und Netzwerk." } },
+        "en": { "stringUnit": { "state": "translated", "value": "See how your Mac is doing: CPU, GPU, memory, battery, and network." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Mira cómo va tu Mac: CPU, GPU, memoria, batería y red." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vois comment va ton Mac : CPU, GPU, mémoire, batterie et réseau." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Guarda come va il Mac: CPU, GPU, memoria, batteria e rete." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Mac の調子が見られます。CPU、GPU、メモリ、バッテリー、ネットワーク。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Mac 성능을 볼 수 있어요. CPU, GPU, 메모리, 배터리, 네트워크." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Veja como está o Mac: CPU, GPU, memória, bateria e rede." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Как себя чувствует Mac: CPU, GPU, память, батарея и сеть." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "能看电脑的各种性能：CPU、GPU、内存、电池、网络。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "能看電腦的各種效能：CPU、GPU、記憶體、電池、網路。" } }
+      }
+    },
+    "quickStart.what.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Was du sehen willst, ist da." } },
+        "en": { "stringUnit": { "state": "translated", "value": "If you want it, it’s here." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Lo que quieras ver, está aquí." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ce que tu veux voir est là." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Quello che vuoi vedere c’è." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "見たいものは、ここにあります。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "보고 싶은 건 다 있어요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "O que você quer ver está aqui." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Что хотите видеть — всё здесь." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "你想要的，这里都有。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你想要的，這裡都有。" } }
+      }
+    },
+    "quickStart.what.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Und du kannst es dir selbst zurechtmachen." } },
+        "en": { "stringUnit": { "state": "translated", "value": "You can change it, too." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Y puedes dejarlo a tu gusto." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Et tu peux le changer à ta façon." } },
+        "it": { "stringUnit": { "state": "translated", "value": "E puoi sistemarlo come ti piace." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "自分好みに変えることもできます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "내 마음대로 바꿀 수도 있어요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "E dá para deixar do seu jeito." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "И это можно настроить под себя." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "还可以自己改。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "還可以自己改。" } }
+      }
+    },
+    "quickStart.customize.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Änder, was du willst" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Change whatever you like" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cambia lo que quieras" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Change ce que tu veux" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Cambia quello che vuoi" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "変えたいところは、変えられます" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "바꾸고 싶은 건 다 바꿔요" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Mude o que quiser" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Меняйте что хотите" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "你想改的都能改" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "你想改的都能改" } }
+      }
+    },
+    "quickStart.customize.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Farben, Reihenfolge und was angezeigt wird — ganz wie du magst." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Colors, layout, and what shows up — your call." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Colores, orden y qué se muestra: tú decides." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Couleurs, ordre, ce qui s’affiche : comme tu veux." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Colori, ordine e cosa mostrare: decidi tu." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "色、並び、表示する項目は、好きにできます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "색, 순서, 무엇을 보일지, 마음대로요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Cores, ordem e o que aparece: você escolhe." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Цвета, порядок и что показывать — как вам нравится." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "颜色、怎么排、显示哪些，都随你。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "顏色、怎麼排、顯示哪些，都隨你。" } }
+      }
+    },
+    "quickStart.customize.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Auch das kleine Symbol in der Menüleiste darf so aussehen, wie du magst." } },
+        "en": { "stringUnit": { "state": "translated", "value": "The little menu bar icon can look the way you like, too." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El icono de la barra también puede ser como te guste." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La petite icône dans la barre peut aussi être à ton goût." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Anche l’icona nella barra può essere come ti piace." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "メニューバーの小さなアイコンも、好きな見た目にできます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "메뉴 막대 아이콘도 원하는 모습으로 바꿀 수 있어요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "O ícone na barra de menus também pode ficar do seu gosto." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Значок в строке меню тоже можно сделать таким, как нравится." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "菜单栏上的小图标，也能换成你喜欢的样子。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選單列上的小圖示，也能換成你喜歡的樣子。" } }
+      }
+    },
+    "quickStart.devices.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "So kommen Akku-Ringe für Handy, Uhr, Tablet und mehr dazu" } },
+        "en": { "stringUnit": { "state": "translated", "value": "How to add battery rings for a phone, watch, tablet, and more" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cómo añadir anillos de batería del teléfono, el reloj, la tablet y más" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Comment ajouter les anneaux de batterie du téléphone, de la montre, de la tablette, etc." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Come aggiungere gli anelli della batteria di telefono, orologio, tablet e altro" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "スマホ、腕時計、タブレットなどの電池リングを追加するには" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "휴대폰, 시계, 태블릿 등의 배터리 링을 넣는 방법" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Como adicionar anéis de bateria do celular, relógio, tablet e outros" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Как добавить кольца заряда телефона, часов, планшета и других устройств" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "如何加入手机手表平板等设备的电量圆环" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "如何加入手機手錶平板等裝置的電量圓環" } }
+      }
+    },
+    "quickStart.devices.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Einmal mit dem Kabel verbinden und auf dem iPhone oder iPad auf Vertrauen tippen." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Plug in once with a cable, then tap Trust on your iPhone or iPad." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Conéctalo una vez con el cable y pulsa Confiar en el iPhone o iPad." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Branche-le une fois avec un câble, puis touche Se fier sur l’iPhone ou l’iPad." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Collegalo una volta con il cavo e tocca Autorizza sull’iPhone o sull’iPad." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "一度ケーブルでつないで、iPhone か iPad で「信頼」を押せば大丈夫です。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "케이블로 한 번 연결하고, iPhone이나 iPad에서 신뢰를 누르면 돼요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Conecte uma vez com o cabo e toque em Confiar no iPhone ou iPad." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Один раз подключите кабелем и нажмите «Доверять» на iPhone или iPad." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "用数据线连上一次，在手机或平板上点「信任」。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "用傳輸線連上一次，在手機或平板上點「信任」。" } }
+      }
+    },
+    "quickStart.devices.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Ohne Kabel beim nächsten Mal: im Finder die WLAN-Anzeige einschalten." } },
+        "en": { "stringUnit": { "state": "translated", "value": "To skip the cable next time, turn on Show on Wi-Fi in Finder." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Para verlo sin cable la próxima vez, actívalo por Wi-Fi en el Finder." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Pour t’en passer la prochaine fois, active l’affichage en Wi-Fi dans le Finder." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Per farne a meno la prossima volta, nel Finder attiva la visualizzazione in Wi-Fi." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "次からケーブルなしで見るには、Finder で Wi-Fi 時の表示をオンに。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "다음부터 케이블 없이 보려면, Finder에서 Wi-Fi로 표시를 켜 두세요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Para ver sem o cabo da próxima vez, ative no Finder a opção de mostrar no Wi-Fi." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Чтобы в следующий раз обойтись без кабеля, включите в Finder показ по Wi-Fi." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "以后不想插线，就在访达里打开「在 Wi-Fi 下显示」。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "以後不想插線，就在訪達裡打開「在 Wi-Fi 上顯示」。" } }
+      }
+    },
+    "quickStart.devices.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Der Akku der Apple Watch kommt mit dem iPhone, mit dem sie gekoppelt ist." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Apple Watch battery shows up with the iPhone it’s paired with." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La batería del Apple Watch aparece con el iPhone con el que está emparejado." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La batterie de l’Apple Watch apparaît avec l’iPhone auquel elle est jumelée." } },
+        "it": { "stringUnit": { "state": "translated", "value": "La batteria dell’Apple Watch compare con l’iPhone a cui è abbinata." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Apple Watch の電池は、ペアになっている iPhone といっしょに出ます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Apple Watch 배터리는 페어링된 iPhone과 함께 보여요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A bateria do Apple Watch aparece junto com o iPhone emparelhado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Заряд Apple Watch появляется вместе с iPhone, с которым они в паре." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "手表的电量，跟着配对的那台 iPhone 一起出现。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "手錶的電量，跟著配對的那台 iPhone 一起出現。" } }
+      }
+    },
+    "quickStart.bluetooth.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "So kommen Akku-Ringe für Bluetooth-Geräte dazu" } },
+        "en": { "stringUnit": { "state": "translated", "value": "How to add battery rings for Bluetooth devices" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cómo añadir anillos de batería de dispositivos Bluetooth" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Comment ajouter les anneaux de batterie des appareils Bluetooth" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Come aggiungere gli anelli della batteria dei dispositivi Bluetooth" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Bluetooth 機器の電池リングを追加するには" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Bluetooth 기기의 배터리 링을 넣는 방법" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Como adicionar anéis de bateria de dispositivos Bluetooth" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Как добавить кольца заряда устройств Bluetooth" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "如何加入蓝牙设备的电量圆环" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "如何加入藍牙裝置的電量圓環" } }
+      }
+    },
+    "quickStart.bluetooth.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Kopfhörer und Tastaturen, die in den Systemeinstellungen schon per Bluetooth verbunden sind, tauchen hier auf." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Headphones and keyboards already connected in System Settings → Bluetooth show up here." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Los auriculares y teclados ya conectados en Ajustes del Sistema → Bluetooth aparecen aquí." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Les écouteurs et claviers déjà connectés dans Réglages Système → Bluetooth apparaissent ici." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Cuffie e tastiere già connesse in Impostazioni di Sistema → Bluetooth compaiono qui." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム設定の Bluetooth ですでに繋がっているヘッドホンとキーボードが、ここに出ます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 설정의 Bluetooth에 이미 연결된 헤드폰과 키보드가 여기 나타나요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Fones e teclados já conectados em Ajustes do Sistema → Bluetooth aparecem aqui." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Наушники и клавиатуры, уже подключённые в Системных настройках → Bluetooth, появятся здесь." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统设置「蓝牙」里已经连上的耳机和键盘，这里就能看到。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統設定「藍牙」裡已經連上的耳機和鍵盤，這裡就能看到。" } }
+      }
+    },
+    "quickStart.bluetooth.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Links, rechts und die Ladebox können zusammen angezeigt werden." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Left, right, and the case can be shown together." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Izquierda, derecha y el estuche se pueden ver juntos." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Gauche, droite et le boîtier peuvent s’afficher ensemble." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sinistra, destra e la custodia si possono vedere insieme." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "左、右、ケースは、まとめて表示できます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "왼쪽, 오른쪽, 케이스는 같이 볼 수 있어요." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Esquerdo, direito e o estojo podem aparecer juntos." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Левый, правый и футляр можно показать вместе." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "左耳、右耳和充电盒，可以放在一起看。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "左耳、右耳和充電盒，可以放在一起看。" } }
+      }
+    },
     "settings.tab.tutorial": {
       "extractionState": "manual",
       "localizations": {
@@ -15761,6 +16017,22 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Добавить перенос" } },
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "添加换行" } },
         "zh-Hant": { "stringUnit": { "state": "translated", "value": "加入換行" } }
+      }
+    },
+    "tutorial.rings.chargeBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "In der Zeile Akku tippst du auf Ladezeichen, um den Blitz zu ändern. Bei einem Bluetooth-Ring stehen dieselben Einstellungen unter Optionen…. Links, rechts und das Etui einer zweigeteilten oder dreigeteilten Anzeige werden getrennt gewählt; ein Teil ohne eigene Wahl folgt den gemeinsamen Farben unten auf der Ringseite. Beim Laden und Bei voll werden getrennt gewählt und bleiben unabhängig. Neu ist Gegen die Systemfarben: Systemschwarz im hellen Modus, Systemweiß im dunklen, passend zur Fläche, die den Ring zeichnet. Bei eigener Farbe stellst du Hellen Modus und Dunklen Modus getrennt ein. Systemweiß, Nach Erscheinungsbild und Vollgrün bleiben, wie sie sind. iPhone, iPad und Apple Watch zeichnen den Blitz weiter in der Ringfarbe und haben diese Einstellungen nicht." } },
+        "en": { "stringUnit": { "state": "translated", "value": "On the Mac Battery row, tap Charging badge to change the bolt. A Bluetooth ring has the same settings inside Options…. Left, right, and the case of a two-part or three-part ring are set separately; a part you have not changed still follows the shared colors at the bottom of the Rings page. While charging and When full are chosen separately and stay independent. Opposite of system colors is new: system black in Light appearance and system white in Dark appearance, following the surface that draws the ring. Custom sets Light appearance and Dark appearance separately. System white, Follow appearance, and Full green stay as they were. iPhone, iPad, and Apple Watch still draw a bolt in the ring color and do not have these settings." } },
+        "es": { "stringUnit": { "state": "translated", "value": "En la fila Batería del Mac, pulsa Indicador de carga para cambiar el rayo. Un anillo Bluetooth tiene los mismos ajustes en Opciones…. En un anillo de dos o tres partes, izquierdo, derecho y estuche se eligen por separado; la parte que no hayas cambiado sigue los colores compartidos al final de la página Anillos. Al cargar y Al 100 % se eligen por separado y no se mezclan. Nuevo: Contrario a los colores del sistema, negro del sistema en modo claro y blanco del sistema en modo oscuro, según la superficie que dibuja el anillo. El color personalizado elige modo claro y modo oscuro por separado. Blanco del sistema, Según el sistema y Verde completo siguen igual. iPhone, iPad y Apple Watch siguen dibujando el rayo del color del anillo y no tienen estos ajustes." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sur la ligne Batterie du Mac, touche Indicateur de charge pour changer l’éclair. Un anneau Bluetooth a les mêmes réglages dans Options…. Pour un anneau en deux ou trois parties, gauche, droite et boîtier se règlent séparément ; une partie laissée telle quelle suit les couleurs communes en bas de la page Anneaux. Pendant la charge et À 100 % se choisissent séparément et restent indépendants. Contraire des couleurs système est nouveau : noir système en mode clair, blanc système en mode sombre, selon la surface qui dessine l’anneau. La couleur personnalisée règle le mode clair et le mode sombre séparément. Blanc système, Selon l’apparence et Vert plein restent comme avant. iPhone, iPad et Apple Watch dessinent toujours l’éclair de la couleur de l’anneau et n’ont pas ces réglages." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Nella riga Batteria del Mac, tocca Indicatore di carica per cambiare il fulmine. Un anello Bluetooth ha le stesse impostazioni in Opzioni…. In un anello a due o tre parti, sinistro, destro e custodia si impostano separatamente; una parte non modificata segue i colori condivisi in fondo alla pagina Anelli. In carica e Al 100% si scelgono separatamente e restano indipendenti. Nuovo: Opposto ai colori di sistema, nero di sistema in modalità chiara e bianco di sistema in modalità scura, secondo la superficie che disegna l’anello. Il colore personalizzato imposta modalità chiara e modalità scura separatamente. Bianco di sistema, Secondo il sistema e Verde pieno restano com’erano. iPhone, iPad e Apple Watch disegnano ancora il fulmine del colore dell’anello e non hanno queste impostazioni." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Mac の「バッテリー」の行では「充電マーク」で稲妻を変えます。Bluetooth のリングでは同じ設定が「オプション…」の中にあります。二つまたは三つの部分に分かれたリングでは、左、右、ケースを別々に設定します。個別に変えていない部分は、リングのページ一番下の共通の色に従います。「充電中」と「満充電」は別々に選び、互いに影響しません。新しく「システム配色の逆」が増えました。ライトモードはシステムの黒、ダークモードはシステムの白で、そのリングを描いている面の外観に従います。カスタムではライトモードとダークモードを別々に選べます。システム白、システムに合わせる、満充電の緑は今までどおりです。iPhone、iPad、Apple Watch の稲妻は今までどおりリングと同じ色で、この詳細設定はありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Mac 배터리 줄에서 충전 표시를 눌러 번개를 바꿉니다. Bluetooth 링의 같은 설정은 옵션… 안에 있습니다. 두 부분이나 세 부분으로 나뉜 링은 왼쪽, 오른쪽, 케이스를 따로 설정합니다. 따로 바꾸지 않은 부분은 링 페이지 맨 아래의 공통 색을 따릅니다. 충전 중과 완충 시는 따로 고르며 서로 영향을 주지 않습니다. 새로 생긴 시스템 색과 반대로는 라이트 모드에서 시스템 검정, 다크 모드에서 시스템 흰색이며, 그 링을 그리는 면의 모습을 따릅니다. 사용자 지정은 라이트 모드와 다크 모드를 따로 고릅니다. 시스템 흰색, 시스템 명암에 맞춤, 완충 녹색은 그대로입니다. iPhone, iPad, Apple Watch의 번개는 여전히 링 색이고, 이 세부 설정은 없습니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Na linha Bateria do Mac, toque em Indicador de carga para mudar o raio. Um anel Bluetooth tem os mesmos ajustes em Opções…. Em um anel de duas ou três partes, esquerdo, direito e estojo são definidos separadamente; a parte que você não alterou segue as cores compartilhadas no fim da página Anéis. Durante a carga e Em 100% são escolhidos à parte e não se misturam. Novo: Oposto às cores do sistema, preto do sistema no modo claro e branco do sistema no modo escuro, conforme a superfície que desenha o anel. A cor personalizada define modo claro e modo escuro separadamente. Branco do sistema, Conforme o sistema e Verde cheio continuam como estavam. iPhone, iPad e Apple Watch ainda desenham o raio na cor do anel e não têm esses ajustes." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В строке «Батарея» Mac нажмите «Знак зарядки», чтобы сменить молнию. У кольца Bluetooth те же настройки внутри «Параметры…». У кольца из двух или трёх частей левый, правый и футляр задаются отдельно; часть без своей настройки следует общим цветам внизу страницы колец. «При зарядке» и «При 100 %» выбираются отдельно и не влияют друг на друга. Новое — «Противоположно цветам системы»: системный чёрный в светлом режиме и системный белый в тёмном, по оформлению той поверхности, где рисуется кольцо. Свой цвет задаёт светлый и тёмный режим отдельно. Системный белый, по оформлению системы и зелёный при полной остаются как были. iPhone, iPad и Apple Watch по-прежнему рисуют молнию цветом кольца и не имеют этих настроек." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "本机「电量」那一行点「充电标志」改闪电。蓝牙圆环的同样设置在「选项…」里。双拼和三拼的左耳、右耳、充电盒各自设置；没单独改过的，跟着圆环页底部的共用颜色。「充电时」和「充满时」各选一种，互不影响。多了「与系统配色相反」：浅色模式用系统黑，深色模式用系统白，跟画出这个圆环的那一面走。自定义可以分别选浅色模式和深色模式。系统白、跟随系统深浅、满电绿这些原来的选项不变。iPhone、iPad 和 Apple Watch 的闪电仍然跟圆环同色，没有这套设置。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "本機「電量」那一行點「充電標誌」改閃電。藍牙圓環的同樣設定在「選項…」裡。雙拼和三拼的左耳、右耳、充電盒各自設定；沒單獨改過的，跟著圓環頁底部的共用顏色。「充電時」和「充滿時」各選一種，互不影響。多了「與系統配色相反」：淺色模式用系統黑，深色模式用系統白，跟畫出這個圓環的那一面走。自訂可以分別選淺色模式和深色模式。系統白、跟隨系統深淺、滿電綠這些原來的選項不變。iPhone、iPad 和 Apple Watch 的閃電仍然跟圓環同色，沒有這套設定。" } }
       }
     },
     "tutorial.rings.colors": {
