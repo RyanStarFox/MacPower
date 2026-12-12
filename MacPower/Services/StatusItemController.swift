@@ -129,7 +129,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         applyArrowHeight(hidden: !appState.settings.showPopoverArrow)
         // Remeasure before re-show so width stays locked at PopoverLayout.width.
         syncPopoverContentSize()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        showPopover(from: button)
         hugMenuBarIfArrowHidden()
     }
 
@@ -236,7 +236,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             syncPopoverContentSize()
         }
         popover.animates = false
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        showPopover(from: button)
         hugMenuBarIfArrowHidden()
         hosting.view.layoutSubtreeIfNeeded()
         restoreScrollFromCurrentFrames()
@@ -284,6 +284,16 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             if button.bounds.contains(local) { return }
         }
         popover.performClose(nil)
+    }
+
+    private func showPopover(from button: NSView) {
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        allowPopoverOnFullScreenSpace()
+    }
+
+    private func allowPopoverOnFullScreenSpace() {
+        popover.contentViewController?.view.window?.collectionBehavior.insert(.fullScreenAuxiliary)
     }
 
     private func showStatusMenu() {
@@ -336,6 +346,13 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             statusItem.menu = nil
         }
         isShowingStatusMenu = false
+    }
+
+    /// This is an accessory app, so it is not the front app. Showing the popover
+    /// without activating first puts the window on the desktop Space behind a
+    /// full-screen app, and the click looks like it did nothing.
+    func popoverWillShow(_ notification: Notification) {
+        allowPopoverOnFullScreenSpace()
     }
 
     func popoverDidShow(_ notification: Notification) {
