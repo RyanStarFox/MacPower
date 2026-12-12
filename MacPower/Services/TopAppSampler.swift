@@ -296,6 +296,12 @@ final class TopAppSampler {
         scheduleTimer()
     }
 
+    /// One extra sample while the sampler is already running.
+    func sampleNow() {
+        guard timer != nil else { return }
+        publish()
+    }
+
     func stop() {
         timer?.setEventHandler {}
         timer?.cancel()

@@ -52,7 +52,8 @@ static NSNumber *BoolFromPlist(plist_t node) {
     if (!node || plist_get_node_type(node) != PLIST_BOOLEAN) return nil;
     uint8_t value = 0;
     plist_get_bool_val(node, &value);
-    return @(value != 0);
+    // @YES/@NO stay JSON booleans. @(value != 0) becomes the number 1, which the app ignores.
+    return value ? @YES : @NO;
 }
 
 static plist_t UnwrappedValue(plist_t node, const char *key) {
@@ -190,9 +191,17 @@ static void ReadWatch(idevice_t device, lockdownd_client_t lockdown, NSString *p
     plist_t chargingNode = CompanionValue(device, lockdown, watchID, "BatteryIsCharging");
     NSNumber *charging = BoolFromPlist(UnwrappedValue(chargingNode, "BatteryIsCharging"));
     plist_free(chargingNode);
+    if (!charging) {
+        plist_t alternate = CompanionValue(device, lockdown, watchID, "IsCharging");
+        charging = BoolFromPlist(UnwrappedValue(alternate, "IsCharging"));
+        plist_free(alternate);
+    }
     plist_t externalNode = CompanionValue(device, lockdown, watchID, "ExternalConnected");
     NSNumber *external = BoolFromPlist(UnwrappedValue(externalNode, "ExternalConnected"));
     plist_free(externalNode);
+    plist_t fullNode = CompanionValue(device, lockdown, watchID, "FullyCharged");
+    NSNumber *fullyCharged = BoolFromPlist(UnwrappedValue(fullNode, "FullyCharged"));
+    plist_free(fullNode);
 
     NSMutableDictionary *watch = [NSMutableDictionary dictionary];
     watch[@"id"] = [NSString stringWithFormat:@"%@/%@", phoneID, watchID];
@@ -200,6 +209,7 @@ static void ReadWatch(idevice_t device, lockdownd_client_t lockdown, NSString *p
     watch[@"percent"] = percent;
     watch[@"charging"] = charging ?: @NO;
     watch[@"external"] = external ?: @NO;
+    watch[@"fullyCharged"] = fullyCharged ?: @NO;
     if (name) watch[@"name"] = name;
     [devices addObject:watch];
 }
@@ -223,12 +233,14 @@ static void ReadPhone(NSString *udid, enum idevice_connection_type connection, N
     NSNumber *percent = nil;
     NSNumber *charging = nil;
     NSNumber *external = nil;
+    NSNumber *fullyCharged = nil;
     plist_t classNode = NULL;
     plist_t modelNode = NULL;
     plist_t nameNode = NULL;
     plist_t percentNode = NULL;
     plist_t chargingNode = NULL;
     plist_t externalNode = NULL;
+    plist_t fullNode = NULL;
     if (idevice_new_with_options(&device, udid.UTF8String, options) != IDEVICE_E_SUCCESS || !device) goto cleanup;
     if (lockdownd_client_new(device, &lockdown, "MacPowerMobileBattery") != LOCKDOWN_E_SUCCESS || !lockdown) goto cleanup;
     if (lockdownd_start_session(lockdown, hostID.UTF8String, &sessionID, NULL) != LOCKDOWN_E_SUCCESS) goto cleanup;
@@ -259,6 +271,16 @@ static void ReadPhone(NSString *udid, enum idevice_connection_type connection, N
     external = BoolFromPlist(externalNode);
     plist_free(externalNode);
     externalNode = NULL;
+    if (!charging) {
+        chargingNode = LockdownValue(lockdown, "com.apple.mobile.battery", "IsCharging");
+        charging = BoolFromPlist(chargingNode);
+        plist_free(chargingNode);
+        chargingNode = NULL;
+    }
+    fullNode = LockdownValue(lockdown, "com.apple.mobile.battery", "FullyCharged");
+    fullyCharged = BoolFromPlist(fullNode);
+    plist_free(fullNode);
+    fullNode = NULL;
 
     if (percent) {
         NSMutableDictionary *phone = [NSMutableDictionary dictionary];
@@ -267,6 +289,7 @@ static void ReadPhone(NSString *udid, enum idevice_connection_type connection, N
         phone[@"percent"] = percent;
         phone[@"charging"] = charging ?: @NO;
         phone[@"external"] = external ?: @NO;
+        phone[@"fullyCharged"] = fullyCharged ?: @NO;
         if (name) phone[@"name"] = name;
         [devices addObject:phone];
     }

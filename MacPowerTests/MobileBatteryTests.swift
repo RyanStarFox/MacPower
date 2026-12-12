@@ -143,6 +143,27 @@ final class MobileBatteryTests: XCTestCase {
         )
     }
 
+    func testIntegerChargingFlagsFromTheHelperStillMeanOnPower() throws {
+        let json = """
+        {"schemaVersion":1,"devices":[
+          {"id":"phone-1","kind":"phone","name":"王邵言’s iPhone 15 Pro","percent":63,"charging":1,"external":1},
+          {"id":"phone-1/watch-1","kind":"watch","name":"Watch","percent":100,"charging":0,"external":false}
+        ],"unavailable":[]}
+        """.data(using: .utf8)!
+        let devices = MobileBatteryParser.parse(json).devices
+        XCTAssertEqual(devices.map(\.id), ["phone-1", "phone-1/watch-1"])
+        XCTAssertTrue(devices[0].isCharging)
+        XCTAssertTrue(devices[0].externalConnected)
+        XCTAssertTrue(devices[0].showsChargeBolt)
+        XCTAssertFalse(devices[1].isCharging)
+        XCTAssertFalse(devices[1].externalConnected)
+        XCTAssertFalse(devices[1].showsChargeBolt)
+        XCTAssertEqual(
+            ChargeBoltPolicy.style(percent: devices[0].percent, charging: devices[0].isCharging, chargingStyle: .systemWhite, fullStyle: .fullGreen),
+            .systemWhite
+        )
+    }
+
     func testPluggedInPhoneShowsEvenBeforeTheCellIsCharging() throws {
         let json = """
         {"schemaVersion":1,"devices":[
@@ -152,9 +173,29 @@ final class MobileBatteryTests: XCTestCase {
         let device = try XCTUnwrap(MobileBatteryParser.parse(json).devices.first)
         XCTAssertFalse(device.isCharging)
         XCTAssertTrue(device.externalConnected)
+        XCTAssertTrue(device.showsChargeBolt)
         XCTAssertEqual(
             ChargeBoltPolicy.style(percent: device.percent, charging: device.externalConnected, chargingStyle: .systemWhite, fullStyle: .fullGreen),
             .systemWhite
         )
+    }
+
+    func testFullBatteryOnPowerShowsABoltWhenChargingIsFalse() throws {
+        let json = """
+        {"schemaVersion":1,"devices":[
+          {"id":"phone-1","kind":"phone","name":"iPhone","percent":100,"charging":false,"external":false,"fullyCharged":true},
+          {"id":"phone-2","kind":"phone","name":"Idle","percent":40,"charging":0,"external":0,"fullyCharged":0}
+        ],"unavailable":[]}
+        """.data(using: .utf8)!
+        let devices = MobileBatteryParser.parse(json).devices
+        XCTAssertTrue(devices[0].fullyCharged)
+        XCTAssertFalse(devices[0].isCharging)
+        XCTAssertTrue(devices[0].showsChargeBolt)
+        XCTAssertFalse(devices[1].showsChargeBolt)
+        XCTAssertEqual(
+            ChargeBoltPolicy.style(percent: 100, charging: true, chargingStyle: .hidden, fullStyle: .hidden),
+            .hidden
+        )
+        XCTAssertTrue(devices[0].showsChargeBolt)
     }
 }

@@ -67,6 +67,8 @@ final class AppState {
     @ObservationIgnored private var bluetoothTask: Task<Void, Never>?
     @ObservationIgnored private var bluetoothSlowTask: Task<Void, Never>?
     @ObservationIgnored private var bluetoothSlowGeneration = 0
+    /// Cancelled when the panel closes, so a late tick does not scan in the background.
+    @ObservationIgnored private var popoverFollowUp: Task<Void, Never>?
     @ObservationIgnored private var bluetoothProfiler: [BluetoothSeenDevice] = []
     @ObservationIgnored private var bluetoothProfilerAt = Date.distantPast
     @ObservationIgnored private var bluetoothCharging: [String: Set<BluetoothBatteryPart>] = [:]
@@ -147,6 +149,35 @@ final class AppState {
         syncBluetoothMonitoring()
         syncCommandMonitoring()
         syncMobileMonitoring()
+        schedulePopoverFollowUp(open)
+    }
+
+    /// One pass shortly after the panel opens, so a reading that was not ready
+    /// on the first tick does not wait out the full period.
+    private func schedulePopoverFollowUp(_ open: Bool) {
+        popoverFollowUp?.cancel()
+        popoverFollowUp = nil
+        guard open else { return }
+        popoverFollowUp = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled, let self, self.isPopoverOpen else { return }
+            await self.refreshPeriodicSnapshots()
+        }
+    }
+
+    private func refreshPeriodicSnapshots() async {
+        await refreshBluetoothNow()
+        if isPopoverOpen || settingsWindowOpen {
+            await refreshMobileNow()
+        }
+        if isPopoverOpen, !settings.commandRings.isEmpty {
+            await refreshCommandRings()
+        }
+        telemetry.refreshNow()
+        metricsService.refreshNow()
+        if samplingTopApps {
+            topAppSampler.sampleNow()
+        }
     }
 
     /// Headset percents come from IOBluetooth and refresh every 2 seconds while

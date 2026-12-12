@@ -54,6 +54,12 @@ final class SystemMetricsService {
         // No idle timer: CPU/GPU/memory rings are only visible in the popover.
     }
 
+    /// One extra sample. Does not restart the one-second timer.
+    func refreshNow() {
+        guard timer != nil else { return }
+        refresh()
+    }
+
     func setPopoverOpen(_ open: Bool) {
         timer?.invalidate()
         timer = nil

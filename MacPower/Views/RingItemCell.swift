@@ -29,9 +29,11 @@ struct RingItemCell: View {
             let name = device.displayName
             let caption = "\(device.percent)%"
             let chargingNote = Localization.string("ring.charging", language: language)
-            let onPower = device.isCharging || device.externalConnected
+            let onPower = device.showsChargeBolt
             let spoken = onPower ? "\(name) \(caption), \(chargingNote)" : "\(name) \(caption)"
-            let marks = onPower ? chargeBoltMarks(percent: device.percent) : []
+            // These devices always show a bolt while on power, in the ring's own stroke color, including at 100%.
+            // AirPods keep the per-part badge toggle and the global bolt styles.
+            let marks = onPower ? [RingChargeMark(color: colors.left, slot: 0)] : []
             StatusRingView(
                 percent: percent,
                 fillLeft: colors.left,
