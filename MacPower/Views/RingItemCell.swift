@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// One cell of the panel's ring grid, drawn from live readings. The panel and
-/// the settings preview both use it, so the preview always matches the panel.
+/// One cell of the panel's ring grid, drawn from the readings at render time.
+/// The panel uses it live. Settings draws the same cells once, into a picture.
 struct RingItemCell: View {
     @Bindable var appState: AppState
     var item: RingItem

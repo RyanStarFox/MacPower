@@ -168,8 +168,11 @@ private struct SettingsFormWidthLock: NSViewRepresentable {
 }
 
 private final class SettingsFormWidthLockView: NSView {
+    private weak var cachedScroll: NSScrollView?
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        cachedScroll = nil
         pin()
     }
 
@@ -179,7 +182,9 @@ private final class SettingsFormWidthLockView: NSView {
     }
 
     func pin() {
-        guard let scroll = nearestScrollView() else { return }
+        if cachedScroll?.window == nil { cachedScroll = nil }
+        guard let scroll = cachedScroll ?? nearestScrollView() else { return }
+        cachedScroll = scroll
         scroll.hasHorizontalScroller = false
         scroll.horizontalScrollElasticity = .none
         let clip = scroll.contentView
@@ -573,54 +578,89 @@ private struct SettingsBottomScrollMargin: ViewModifier {
     }
 }
 
-/// Tracks how far the settings form has scrolled below its resting position, in points.
-private struct SettingsScrollTracking: ViewModifier {
-    @Binding var offset: CGFloat
-    let pane: SettingsView.Pane
+/// A solid title strip with a short fade along its bottom edge. Drawn once,
+/// so scrolling does not resample the controls passing underneath.
+private struct SettingsTitleFade: View {
+    private static let fadeHeight: CGFloat = 14
 
-    func body(content: Content) -> some View {
-        if #available(macOS 15.0, *) {
-            content.onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top
-            } action: { _, scrolled in
-                offset = max(0, scrolled)
+    var body: some View {
+        if #available(macOS 26.0, *) {
+            VStack(spacing: 0) {
+                Color(nsColor: .windowBackgroundColor)
+                LinearGradient(
+                    colors: [
+                        Color(nsColor: .windowBackgroundColor),
+                        Color(nsColor: .windowBackgroundColor).opacity(0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: Self.fadeHeight)
             }
-        } else {
-            content.background(SettingsScrollProbe(offset: $offset).id(pane))
+            .allowsHitTesting(false)
         }
     }
 }
 
-/// Reports how far the enclosing form has scrolled, in points.
-private struct SettingsScrollProbe: NSViewRepresentable {
-    @Binding var offset: CGFloat
+/// Older systems fade a material under the title as the form scrolls. The alpha
+/// is applied on the view itself, so the rings page is not rebuilt each frame.
+private struct SettingsTitleScrim: NSViewRepresentable {
+    var pane: SettingsView.Pane
 
-    func makeNSView(context: Context) -> SettingsScrollProbeView {
-        let view = SettingsScrollProbeView()
-        view.onScroll = { offset = $0 }
-        return view
+    func makeNSView(context: Context) -> SettingsTitleScrimView {
+        SettingsTitleScrimView()
     }
 
-    func updateNSView(_ nsView: SettingsScrollProbeView, context: Context) {
-        nsView.onScroll = { offset = $0 }
+    func updateNSView(_ nsView: SettingsTitleScrimView, context: Context) {
+        nsView.notePane(pane)
     }
 }
 
-private final class SettingsScrollProbeView: NSView {
-    var onScroll: ((CGFloat) -> Void)?
+private final class SettingsTitleScrimView: NSView {
+    private let material = NSHostingView(rootView: Rectangle().fill(.ultraThinMaterial))
     private var observation: NSKeyValueObservation?
+    private var attempts = 0
+    private var paneID: SettingsView.Pane?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        material.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(material)
+        NSLayoutConstraint.activate([
+            material.leadingAnchor.constraint(equalTo: leadingAnchor),
+            material.trailingAnchor.constraint(equalTo: trailingAnchor),
+            material.topAnchor.constraint(equalTo: topAnchor),
+            material.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        alphaValue = 0
+        isHidden = true
+    }
+
+    required init?(coder: NSCoder) {
+        return nil
+    }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        reattach()
+    }
+
+    func notePane(_ pane: SettingsView.Pane) {
+        guard paneID != pane else { return }
+        paneID = pane
+        reattach()
+    }
+
+    private func reattach() {
         observation = nil
+        attempts = 0
+        alphaValue = 0
+        isHidden = true
         guard window != nil else { return }
         DispatchQueue.main.async { [weak self] in self?.attach() }
     }
 
-    private var attempts = 0
-
-    /// The probe sits behind the form, beside its scroll view rather than inside it,
-    /// so look outward for the scroll view that covers the same rectangle.
+    /// The title sits beside the form's scroll view, so look outward for it.
     private func attach() {
         guard observation == nil, window != nil else { return }
         guard let scroll = enclosingScrollView ?? coveringScrollView() else {
@@ -631,13 +671,26 @@ private final class SettingsScrollProbeView: NSView {
             return
         }
         let clip = scroll.contentView
-        clip.postsBoundsChangedNotifications = true
-        // Each page opens scrolled to the top, so its first origin is the resting one.
         let resting = clip.bounds.origin.y
         observation = clip.observe(\.bounds, options: [.initial, .new]) { [weak self] clip, _ in
             let y = max(0, clip.bounds.origin.y - resting)
-            DispatchQueue.main.async { self?.onScroll?(y) }
+            if Thread.isMainThread {
+                self?.apply(y)
+            } else {
+                DispatchQueue.main.async { self?.apply(y) }
+            }
         }
+    }
+
+    private func apply(_ y: CGFloat) {
+        let next = min(1, max(0, y / 48))
+        if next == 0 {
+            if !isHidden { isHidden = true }
+            return
+        }
+        if isHidden { isHidden = false }
+        if abs(alphaValue - next) < 0.01 { return }
+        alphaValue = next
     }
 
     private func coveringScrollView() -> NSScrollView? {
@@ -796,8 +849,6 @@ struct SettingsView: View {
     @State private var popoverDrag = PopoverBlockDragState()
     @State private var ringScaleSlot: RingSlot?
     @State private var ringIconEditor: RingSlot?
-    /// How far the settings form has scrolled. The title blur fades in from this.
-    @State private var settingsScroll: CGFloat = 0
 
     init(appState: AppState) {
         self.appState = appState
@@ -945,6 +996,7 @@ struct SettingsView: View {
             .padding(.horizontal, SettingsChrome.titleLeading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: SettingsChrome.stripHeight)
+            .background { SettingsTitleFade() }
             .zIndex(1)
             .accessibilityAddTraits(.isHeader)
     }
@@ -964,19 +1016,17 @@ struct SettingsView: View {
 
         // The form's scroll view otherwise draws over the title. The bar keeps
         // the title above the content and pushes the first section below it.
+        // The system soft edge resamples every control under the title on each
+        // scroll frame. A static fade on the bar reads the same and does not.
         if #available(macOS 26.0, *) {
             content
                 .safeAreaBar(edge: .top, spacing: 0) { settingsPageTitle }
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                // A soft effect on the bottom would fade the last controls after
-                // they have already scrolled clear of the window edge.
+                .scrollEdgeEffectHidden(true, for: .top)
                 .scrollEdgeEffectHidden(true, for: .bottom)
         } else {
             content.safeAreaInset(edge: .top, spacing: 0) {
                 settingsPageTitle.background {
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .opacity(min(1, max(0, settingsScroll / 48)))
+                    SettingsTitleScrim(pane: pane)
                 }
             }
         }
@@ -2016,8 +2066,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .modifier(SettingsBottomScrollMargin())
-        .modifier(SettingsScrollTracking(offset: $settingsScroll, pane: pane))
-        .onChange(of: pane) { _, _ in settingsScroll = 0 }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(SettingsFormWidthLock())
@@ -3242,15 +3290,7 @@ struct SettingsView: View {
     private var ringsSections: some View {
         Section {
             SettingsPreviewCard(title: "settings.rings.preview") {
-                ringsPanelPreview
-            }
-            .task {
-                if !appState.settings.bluetoothRingDevices.isEmpty {
-                    await appState.refreshBluetoothNow()
-                }
-                if !appState.settings.commandRings.isEmpty {
-                    await appState.refreshCommandRings()
-                }
+                FrozenRingsPanelPreview(appState: appState)
             }
         }
 
@@ -3489,47 +3529,6 @@ struct SettingsView: View {
         }
     }
 
-    /// The panel's ring grid exactly as the panel draws it, with live readings.
-    /// A row too wide for this column is scaled down to fit.
-    private var ringsPanelPreview: some View {
-        let rows = appState.settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices)
-        let gear = appState.settings.settingsButtonPlacement.drawsRingGear(
-            host: appState.settings.settingsButtonHost,
-            ringsVisible: appState.settings.showStatusRings
-        )
-        var counts = rows.map(\.count)
-        if gear {
-            if counts.isEmpty { counts = [1] } else { counts[counts.count - 1] += 1 }
-        }
-        let width = PopoverLayout.width(rowCounts: counts) - PopoverLayout.padding * 2
-        let shownRows = counts.filter { $0 > 0 }.count
-        let height = CGFloat(shownRows) * (StatusRingView.diameter + 24) + CGFloat(max(shownRows - 1, 0)) * 10
-        let scale = min(1, 420 / max(width, 1))
-        return Group {
-            if counts.allSatisfy({ $0 == 0 }) {
-                Text("settings.rings.preview.empty")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 12)
-            } else {
-                RingHeaderLayout(rowCounts: counts) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        ForEach(row) { item in
-                            RingItemCell(appState: appState, item: item)
-                        }
-                    }
-                    if gear {
-                        RingSettingsCell(title: Localization.string("settings.title", language: appState.settings.language))
-                    }
-                }
-                .frame(width: width, height: height, alignment: .top)
-                .scaleEffect(scale)
-                .frame(width: width * scale, height: height * scale)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-    }
 
     private func ringIsShown(_ item: RingItem) -> Bool {
         guard let slot = item.slot else { return true }
@@ -6284,6 +6283,88 @@ private struct BluetoothDevicePicker: View {
             let name = Localization.string(part.localizationKey, language: language)
             return "\(name) \(device.levels[part] ?? 0)%"
         }.joined(separator: "  ")
+    }
+}
+
+/// The ring grid as it was when this page opened. A bitmap cannot sample
+/// Liquid Glass, so the rings use the same light track as a README capture.
+/// The scrolling form then holds one image instead of live glass.
+private struct FrozenRingsPanelPreview: View {
+    var appState: AppState
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var image: NSImage?
+    @State private var isEmpty = false
+
+    var body: some View {
+        Group {
+            if isEmpty {
+                Text("settings.rings.preview.empty")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 12)
+            } else if let image {
+                let fitted = min(image.size.width, 420)
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: fitted)
+                    .frame(maxWidth: .infinity)
+            } else {
+                Color.clear
+                    .frame(height: StatusRingView.diameter + 30)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .task(id: colorScheme) {
+            if !appState.settings.bluetoothRingDevices.isEmpty {
+                await appState.refreshBluetoothNow()
+            }
+            if !appState.settings.commandRings.isEmpty {
+                await appState.refreshCommandRings()
+            }
+            let shot = Self.snapshot(appState: appState, colorScheme: colorScheme)
+            isEmpty = shot.isEmpty
+            image = shot.image
+        }
+    }
+
+    @MainActor
+    private static func snapshot(appState: AppState, colorScheme: ColorScheme) -> (image: NSImage?, isEmpty: Bool) {
+        let rows = appState.settings.displayedRingRows(seen: appState.bluetoothDevices, mobile: appState.mobileDevices)
+        let gear = appState.settings.settingsButtonPlacement.drawsRingGear(
+            host: appState.settings.settingsButtonHost,
+            ringsVisible: appState.settings.showStatusRings
+        )
+        var counts = rows.map(\.count)
+        if gear {
+            if counts.isEmpty { counts = [1] } else { counts[counts.count - 1] += 1 }
+        }
+        if counts.allSatisfy({ $0 == 0 }) {
+            return (nil, true)
+        }
+        let width = PopoverLayout.width(rowCounts: counts) - PopoverLayout.padding * 2
+        let grid = RingHeaderLayout(rowCounts: counts) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                ForEach(row) { item in
+                    RingItemCell(appState: appState, item: item)
+                }
+            }
+            if gear {
+                RingSettingsCell(title: Localization.string("settings.title", language: appState.settings.language))
+            }
+        }
+        .frame(width: width)
+        .fixedSize(horizontal: false, vertical: true)
+        .environment(\.locale, appState.settings.resolvedLocale)
+        .environment(\.colorScheme, colorScheme)
+        .environment(\.readmeGalleryCapture, true)
+
+        let renderer = ImageRenderer(content: grid)
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        renderer.isOpaque = false
+        return (renderer.nsImage, false)
     }
 }
 
