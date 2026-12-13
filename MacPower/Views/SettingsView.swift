@@ -1,4 +1,5 @@
 import AppKit
+import CoreBluetooth
 import SwiftUI
 
 extension Notification.Name {
@@ -2098,6 +2099,45 @@ struct SettingsView: View {
         }
 
         Section {
+            permissionRow(
+                title: "welcome.icon.title",
+                why: "welcome.icon.body",
+                button: "welcome.icon.button",
+                enabled: true
+            ) {
+                appState.openMenuBarSettings()
+            }
+            permissionRow(
+                title: "settings.permissions.bluetooth.title",
+                why: "settings.permissions.bluetooth.why",
+                note: appState.bluetoothAccess == .denied || appState.bluetoothAccess == .restricted
+                    ? "settings.permissions.bluetooth.denied"
+                    : nil,
+                button: bluetoothPermissionButtonTitle,
+                enabled: appState.bluetoothAccess != .allowedAlways
+            ) {
+                if appState.bluetoothAccess == .denied || appState.bluetoothAccess == .restricted {
+                    appState.openBluetoothSettings()
+                } else {
+                    BluetoothBatteryReader.prepareAccess()
+                }
+            }
+            permissionRow(
+                title: "settings.permissions.lowPower.title",
+                why: "settings.permissions.lowPower.why",
+                button: appState.lowPowerNeedsAdmin
+                    ? "settings.permissions.lowPower.grant"
+                    : "settings.permissions.lowPower.granted",
+                enabled: appState.lowPowerNeedsAdmin
+            ) {
+                Task { await appState.grantLowPowerAccess() }
+            }
+        } header: {
+            Text("settings.permissions.header")
+        }
+        .onAppear { appState.refreshPermissionStatus() }
+
+        Section {
             HStack(spacing: 10) {
                 SettingsAppIcon(size: 36)
                 VStack(alignment: .leading, spacing: 2) {
@@ -2138,6 +2178,45 @@ struct SettingsView: View {
                         .foregroundStyle(.red)
                 }
             }
+        }
+    }
+
+    private var bluetoothPermissionButtonTitle: LocalizedStringKey {
+        switch appState.bluetoothAccess {
+        case .allowedAlways:
+            "settings.permissions.bluetooth.allowed"
+        case .denied, .restricted:
+            "settings.permissions.bluetooth.settings"
+        default:
+            "settings.permissions.bluetooth.allow"
+        }
+    }
+
+    private func permissionRow(
+        title: LocalizedStringKey,
+        why: LocalizedStringKey,
+        note: LocalizedStringKey? = nil,
+        button: LocalizedStringKey,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(why)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let note {
+                    Text(note)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            Button(button, action: action)
+                .disabled(!enabled)
         }
     }
 

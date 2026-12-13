@@ -1,4 +1,5 @@
 import AppKit
+import CoreBluetooth
 import CoreServices
 import Observation
 import ServiceManagement
@@ -11,6 +12,8 @@ final class AppState {
     var metrics: SystemSnapshot = .empty
     var settings = AppSettings()
     var launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+    var bluetoothAccess: CBManagerAuthorization = CBManager.authorization
+    var lowPowerNeedsAdmin = false
     var isPopoverOpen = false
     var topApps: TopAppList = .measuring
     var lowPowerPreset: LowPowerPreset?
@@ -74,6 +77,8 @@ final class AppState {
     @ObservationIgnored private var bluetoothCharging: [String: Set<BluetoothBatteryPart>] = [:]
     @ObservationIgnored private var bluetoothChargingAt = Date.distantPast
     @ObservationIgnored private var bluetoothLevelMemory: [String: BluetoothLevelMemory] = [:]
+    /// The Bluetooth explanation is once per launch. Denying it must not pop again every two seconds.
+    @ObservationIgnored private var bluetoothAccessOffered = false
     @ObservationIgnored private var commandTask: Task<Void, Never>?
     @ObservationIgnored private var mobileTask: Task<Void, Never>?
     @ObservationIgnored private var mobileSeenAt: [String: Date] = [:]
@@ -129,7 +134,10 @@ final class AppState {
             self?.syncBluetoothMonitoring()
         }
         BluetoothBatteryReader.onAccessGranted = { [weak self] in
-            Task { await self?.refreshBluetoothNow() }
+            Task {
+                self?.refreshPermissionStatus()
+                await self?.refreshBluetoothNow()
+            }
         }
         settings.onCommandRingsChange = { [weak self] in
             self?.syncCommandMonitoring()
@@ -268,7 +276,8 @@ final class AppState {
     }
 
     func refreshBluetoothNow() async {
-        BluetoothBatteryReader.prepareAccess()
+        offerBluetoothAccessIfNeeded()
+        refreshPermissionStatus()
         publishBluetooth(live: BluetoothBatteryReader.liveDevices())
         startBluetoothSlowRefreshIfNeeded()
     }
@@ -375,6 +384,59 @@ final class AppState {
         }
     }
 
+    func refreshPermissionStatus() {
+        bluetoothAccess = CBManager.authorization
+        lowPowerNeedsAdmin = LowPowerModeController.needsAdminPrompt()
+    }
+
+    func grantLowPowerAccess() async {
+        _ = await LowPowerModeController.grantAccess()
+        refreshPermissionStatus()
+    }
+
+    func openBluetoothSettings() {
+        NSWorkspace.shared.open(LoginLaunch.bluetoothSettingsURL)
+    }
+
+    /// Shown the first time this launch needs headset battery. The settings row
+    /// already explains itself, so its button goes straight to the system dialog.
+    private func offerBluetoothAccessIfNeeded() {
+        guard !Self.isRunningTests else { return }
+        guard BluetoothAccessPrompt.shouldExplain(
+            notDetermined: CBManager.authorization == .notDetermined,
+            alreadyOffered: bluetoothAccessOffered
+        ) else { return }
+        bluetoothAccessOffered = true
+        let language = settings.language
+        let why = Localization.string("settings.permissions.bluetooth.why", language: language)
+        let next = Localization.string("permission.bluetooth.next", language: language)
+        let allowed = PermissionExplanation.confirm(
+            title: Localization.string("permission.bluetooth.title", language: language),
+            message: "\(why)\n\n\(next)",
+            confirm: Localization.string("permission.bluetooth.continue", language: language),
+            cancel: Localization.string("permission.bluetooth.later", language: language)
+        )
+        if allowed {
+            BluetoothBatteryReader.prepareAccess()
+        }
+    }
+
+    /// The panel change is about to ask for an administrator password.
+    /// Settings already shows the reason, so this is only for that moment.
+    private func confirmLowPowerAdmin() -> Bool {
+        guard !Self.isRunningTests else { return true }
+        guard LowPowerModeController.needsAdminPrompt() else { return true }
+        let language = settings.language
+        let why = Localization.string("settings.permissions.lowPower.why", language: language)
+        let next = Localization.string("permission.lowPower.next", language: language)
+        return PermissionExplanation.confirm(
+            title: Localization.string("permission.lowPower.title", language: language),
+            message: "\(why)\n\n\(next)",
+            confirm: Localization.string("permission.lowPower.continue", language: language),
+            cancel: Localization.string("permission.lowPower.cancel", language: language)
+        )
+    }
+
     func setLowPowerStrategy(_ preset: LowPowerPreset) {
         guard !lowPowerBusy else { return }
         let previousStrategy = settings.lowPowerStrategy
@@ -390,6 +452,14 @@ final class AppState {
             if lowPowerNow != predictedNow { lowPowerNow = predictedNow }
         }
         Task {
+            guard confirmLowPowerAdmin() else {
+                updateLowPowerAppearance {
+                    lowPowerBusy = false
+                    settings.lowPowerStrategy = previousStrategy
+                    if lowPowerNow != previousNow { lowPowerNow = previousNow }
+                }
+                return
+            }
             let applied = await LowPowerModeController.apply(preset)
             updateLowPowerAppearance {
                 lowPowerBusy = false
@@ -402,6 +472,7 @@ final class AppState {
                     lowPowerChangeFailed = true
                 }
             }
+            refreshPermissionStatus()
             finishLowPowerChange()
         }
     }
@@ -416,6 +487,12 @@ final class AppState {
             if lowPowerChangeFailed { lowPowerChangeFailed = false }
         }
         Task {
+            guard confirmLowPowerAdmin() else {
+                updateLowPowerAppearance {
+                    lowPowerBusy = false
+                }
+                return
+            }
             if armedNow {
                 if let live = LowPowerModeController.read() {
                     updateLowPowerAppearance {
@@ -440,6 +517,7 @@ final class AppState {
                     lowPowerChangeFailed = true
                 }
             }
+            refreshPermissionStatus()
             finishLowPowerChange()
         }
     }
@@ -479,6 +557,13 @@ final class AppState {
             if lowPowerNow != predictedNow { lowPowerNow = predictedNow }
         }
         Task {
+            guard confirmLowPowerAdmin() else {
+                updateLowPowerAppearance {
+                    lowPowerBusy = false
+                    if lowPowerNow != previousNow { lowPowerNow = previousNow }
+                }
+                return
+            }
             let applied = await LowPowerModeController.apply(preset)
             updateLowPowerAppearance {
                 lowPowerBusy = false
@@ -490,6 +575,7 @@ final class AppState {
                     lowPowerChangeFailed = true
                 }
             }
+            refreshPermissionStatus()
             finishLowPowerChange()
         }
     }
@@ -689,11 +775,22 @@ final class AppState {
         }
         let storedVersion = UserDefaults.standard.string(forKey: Self.whatsNewKey)
         let quickStartPending = UserDefaults.standard.bool(forKey: Self.pendingQuickStartKey)
-        if QuickStartPrompt.shouldPresent(storedVersion: storedVersion, stillPending: quickStartPending) {
+        let menuBarPending = UserDefaults.standard.bool(forKey: Self.pendingMenuBarSetupKey)
+        switch FirstLaunchPrompt.step(
+            storedVersion: storedVersion,
+            quickStartPending: quickStartPending,
+            menuBarPending: menuBarPending
+        ) {
+        case .quickStart:
             UserDefaults.standard.set(Self.marketingVersion, forKey: Self.whatsNewKey)
             UserDefaults.standard.set(true, forKey: Self.pendingQuickStartKey)
             presentQuickStart()
             return
+        case .menuBar:
+            presentMenuBarSetup()
+            return
+        case .none:
+            break
         }
         if !UserDefaults.standard.bool(forKey: Self.welcomeKey) {
             UserDefaults.standard.set(Self.marketingVersion, forKey: Self.whatsNewKey)
@@ -716,9 +813,25 @@ final class AppState {
     }
 
     /// Skip and 知道了 both mean the first-launch panel has been seen.
+    /// The menu-bar step follows on the next turn, after Quick Start has closed.
     private func finishQuickStart() {
         UserDefaults.standard.set(false, forKey: Self.pendingQuickStartKey)
         UserDefaults.standard.set(true, forKey: Self.welcomeKey)
+        UserDefaults.standard.set(true, forKey: Self.pendingMenuBarSetupKey)
+        DispatchQueue.main.async { [weak self] in
+            self?.presentMenuBarSetup()
+        }
+    }
+
+    private func presentMenuBarSetup() {
+        let language = settings.language
+        MenuBarSetupPanel.present(language: language) { [weak self] in
+            self?.finishMenuBarSetup()
+        }
+    }
+
+    private func finishMenuBarSetup() {
+        UserDefaults.standard.set(false, forKey: Self.pendingMenuBarSetupKey)
     }
 
     func completeWelcomeGuide() {
@@ -761,6 +874,7 @@ final class AppState {
     private static let whatsNewKey = "lastLaunchedMarketingVersion"
     private static let welcomeKey = "didCompleteWelcomeGuide"
     private static let pendingQuickStartKey = "pendingQuickStart"
+    private static let pendingMenuBarSetupKey = "pendingMenuBarSetup"
     private static let deferredUpdateKey = "deferredUpdateTag"
 
     func openSettings() {
@@ -876,6 +990,7 @@ final class AppState {
 /// `kAEOpenApplication` carries `keyAELaunchedAsLogInItem` when login starts the app.
 enum LoginLaunch {
     static let menuBarSettingsURL = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")!
+    static let bluetoothSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth")!
 
     static func isCurrent() -> Bool {
         isLoginLaunch(NSAppleEventManager.shared().currentAppleEvent)
@@ -906,5 +1021,19 @@ enum LoginLaunch {
         default:
             return descriptor.booleanValue
         }
+    }
+}
+
+/// A short explanation before a system password or permission dialog.
+enum PermissionExplanation {
+    @MainActor
+    static func confirm(title: String, message: String, confirm: String, cancel: String) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: confirm)
+        alert.addButton(withTitle: cancel)
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }

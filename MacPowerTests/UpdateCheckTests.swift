@@ -210,6 +210,35 @@ final class ReleaseNotesTests: XCTestCase {
         let points = QuickStartChapter.allCases.flatMap(\.pointKeys)
         XCTAssertEqual(Set(points).count, points.count)
     }
+
+    func testFirstLaunchShowsQuickStartThenMenuBarSetup() {
+        XCTAssertEqual(
+            FirstLaunchPrompt.step(storedVersion: nil, quickStartPending: false, menuBarPending: false),
+            .quickStart
+        )
+        XCTAssertEqual(
+            FirstLaunchPrompt.step(storedVersion: "2.4.0", quickStartPending: true, menuBarPending: true),
+            .quickStart
+        )
+        XCTAssertEqual(
+            FirstLaunchPrompt.step(storedVersion: "2.4.0", quickStartPending: false, menuBarPending: true),
+            .menuBar
+        )
+        XCTAssertEqual(
+            FirstLaunchPrompt.step(storedVersion: "2.4.0", quickStartPending: false, menuBarPending: false),
+            .none
+        )
+    }
+
+    func testPermissionPromptsWaitUntilTheFeatureIsUsed() {
+        XCTAssertTrue(BluetoothAccessPrompt.shouldExplain(notDetermined: true, alreadyOffered: false))
+        XCTAssertFalse(BluetoothAccessPrompt.shouldExplain(notDetermined: true, alreadyOffered: true))
+        XCTAssertFalse(BluetoothAccessPrompt.shouldExplain(notDetermined: false, alreadyOffered: false))
+        XCTAssertTrue(LowPowerAdminPrompt.shouldAsk(ruleInstalled: false, sessionAuthorized: false, passwordlessSudo: false))
+        XCTAssertFalse(LowPowerAdminPrompt.shouldAsk(ruleInstalled: true, sessionAuthorized: false, passwordlessSudo: false))
+        XCTAssertFalse(LowPowerAdminPrompt.shouldAsk(ruleInstalled: false, sessionAuthorized: true, passwordlessSudo: false))
+        XCTAssertFalse(LowPowerAdminPrompt.shouldAsk(ruleInstalled: false, sessionAuthorized: false, passwordlessSudo: true))
+    }
 }
 
 final class AutoUpdateSettingsTests: XCTestCase {

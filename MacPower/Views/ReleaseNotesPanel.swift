@@ -580,6 +580,108 @@ enum QuickStartPanel {
     }
 }
 
+/// After Quick Start, ask the person to keep MacPower in the menu bar and hide the system battery.
+enum MenuBarSetupPanel {
+    @MainActor private static var window: NSWindow?
+    @MainActor private static var restoreAccessoryWhenIdle = false
+
+    @MainActor
+    static func present(language: AppLanguage, onDismiss: @escaping () -> Void) {
+        guard window == nil else { return }
+        let box = QuickStartDismissBox()
+        let hosting = NSHostingView(rootView: MenuBarSetupLaunchView(language: language, dismiss: box))
+        hosting.layoutSubtreeIfNeeded()
+        let fitted = hosting.fittingSize
+        let screenHeight = NSScreen.main?.visibleFrame.height ?? 900
+        let height = min(max(fitted.height, 280), screenHeight - 48)
+        let panel = ReleaseNotesWindow(
+            contentRect: NSRect(x: 0, y: 0, width: QuickStartMetrics.width, height: height),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = hosting
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .normal
+        panel.isMovableByWindowBackground = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.setContentSize(NSSize(width: QuickStartMetrics.width, height: height))
+        hosting.sizingOptions = []
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = 16
+        hosting.layer?.masksToBounds = true
+        box.window = panel
+        box.onDismiss = {
+            window = nil
+            onDismiss()
+            restoreAccessoryIfIdle()
+        }
+        if NSApp.activationPolicy() == .accessory {
+            restoreAccessoryWhenIdle = true
+            NSApp.setActivationPolicy(.regular)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        panel.center()
+        panel.invalidateShadow()
+        window = panel
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    @MainActor
+    private static func restoreAccessoryIfIdle() {
+        guard restoreAccessoryWhenIdle else { return }
+        let keepsRegular = NSApp.windows.contains { other in
+            other.isVisible && other.canBecomeMain
+        }
+        guard !keepsRegular else { return }
+        restoreAccessoryWhenIdle = false
+        NSApp.setActivationPolicy(.accessory)
+    }
+}
+
+private struct MenuBarSetupLaunchView: View {
+    var language: AppLanguage
+    var dismiss: QuickStartDismissBox
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(Localization.string("permission.menuBar.title", language: language))
+                .font(.system(size: 26, weight: .bold))
+            Text(Localization.string("welcome.icon.body", language: language))
+                .font(.body)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button(Localization.string("welcome.icon.button", language: language)) {
+                    NSWorkspace.shared.open(LoginLaunch.menuBarSettingsURL)
+                }
+                Spacer(minLength: 8)
+                Button(Localization.string("quickStart.skip", language: language)) {
+                    dismiss.close()
+                }
+                .keyboardShortcut(.cancelAction)
+                Button {
+                    dismiss.close()
+                } label: {
+                    Text(Localization.string("welcome.done", language: language))
+                        .frame(minWidth: QuickStartMetrics.primaryButtonMinWidth)
+                }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+            }
+            .controlSize(.large)
+        }
+        .padding(.horizontal, QuickStartMetrics.horizontalPadding)
+        .padding(.vertical, 24)
+        .frame(width: QuickStartMetrics.width, alignment: .topLeading)
+        .fixedSize(horizontal: true, vertical: true)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .onExitCommand { dismiss.close() }
+    }
+}
+
 private final class QuickStartDismissBox {
     weak var window: NSWindow?
     var onDismiss: () -> Void = {}
