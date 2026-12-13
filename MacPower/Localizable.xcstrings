@@ -2344,6 +2344,326 @@
         }
       }
     },
+    "settings.permissions.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Berechtigungen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Permissions" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Permisos" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Autorisations" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Permessi" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "権限" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "권한" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Permissões" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разрешения" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "权限" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "權限" } }
+      }
+    },
+    "settings.permissions.bluetooth.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Bluetooth" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "蓝牙" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "藍牙" } }
+      }
+    },
+    "settings.permissions.bluetooth.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Der Akkustand von Kopfhörern und Tastaturen kommt von Geräten, die bereits per Bluetooth verbunden sind. Ohne diese Erlaubnis haben diese Ringe keinen Stand." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Headphone and keyboard battery comes from devices already connected over Bluetooth. Without this, those rings have no level." } },
+        "es": { "stringUnit": { "state": "translated", "value": "La batería de los auriculares y el teclado sale de los dispositivos que ya están conectados por Bluetooth. Sin este permiso, esos anillos no tienen nivel." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "La batterie des écouteurs et du clavier vient des appareils déjà connectés en Bluetooth. Sans cette autorisation, ces anneaux n’ont pas de niveau." } },
+        "it": { "stringUnit": { "state": "translated", "value": "La batteria di cuffie e tastiera arriva dai dispositivi già collegati in Bluetooth. Senza questo permesso, quegli anelli non hanno un livello." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "ヘッドホンとキーボードの電池は、すでに Bluetooth でつながっている機器から読みます。許可しないと、そのリングには残量がありません。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "헤드폰과 키보드 배터리는 이미 블루투스로 연결된 기기에서 읽습니다. 허용하지 않으면 그 고리에는 잔량이 없습니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "A bateria dos fones e do teclado vem dos aparelhos já conectados por Bluetooth. Sem esta permissão, esses anéis ficam sem nível." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Заряд наушников и клавиатуры берётся с устройств, которые уже подключены по Bluetooth. Без этого разрешения у этих колец не будет уровня." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "耳机和键盘的电量，来自系统里已经连上的蓝牙设备。不允许的话，这些圆环就没有电量。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "耳機和鍵盤的電量，來自系統裡已經連上的藍牙裝置。不允許的話，這些圓環就沒有電量。" } }
+      }
+    },
+    "settings.permissions.bluetooth.allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Erlauben" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Allow" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Permitir" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Autoriser" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Consenti" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "許可" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "허용" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Permitir" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разрешить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "允许" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "允許" } }
+      }
+    },
+    "settings.permissions.bluetooth.settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Systemeinstellungen öffnen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Open System Settings" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Abrir Ajustes del Sistema" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ouvrir Réglages Système" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Apri Impostazioni di Sistema" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム設定を開く" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 설정 열기" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Abrir Ajustes do Sistema" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Открыть настройки системы" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开系统设置" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "打開系統設定" } }
+      }
+    },
+    "settings.permissions.bluetooth.allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Bereits erlaubt" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Already allowed" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ya permitido" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Déjà autorisé" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Già consentito" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "許可済み" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이미 허용됨" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Já permitido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Уже разрешено" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已经允许" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已經允許" } }
+      }
+    },
+    "settings.permissions.bluetooth.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "In den Systemeinstellungen ist es noch aus." } },
+        "en": { "stringUnit": { "state": "translated", "value": "It is still off in System Settings." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Sigue desactivado en Ajustes del Sistema." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "C’est encore désactivé dans Réglages Système." } },
+        "it": { "stringUnit": { "state": "translated", "value": "È ancora disattivato in Impostazioni di Sistema." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "システム設定では、まだオフです。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "시스템 설정에서는 아직 꺼져 있습니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ainda está desligado nos Ajustes do Sistema." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "В настройках системы это всё ещё выключено." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "系统设置里还没打开。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "系統設定裡還沒打開。" } }
+      }
+    },
+    "settings.permissions.lowPower.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Stromsparmodus" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Low Power Mode" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Modo de bajo consumo" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Mode économie d’énergie" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Risparmio energetico" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "低電力モード" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "저전력 모드" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Modo de baixo consumo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Режим энергосбережения" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "低电量模式" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "低電量模式" } }
+      }
+    },
+    "settings.permissions.lowPower.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Der Stromsparmodus im Panel ändert die Energieeinstellungen dieses Mac. macOS verlangt dafür ein Administratorpasswort, und das Passwort dient nur dazu." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Switching Low Power Mode from the panel changes this Mac’s power settings. macOS asks for an administrator password, and that password is only used for this." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cambiar el modo de bajo consumo desde el panel modifica la energía de este Mac. macOS pide la contraseña de un administrador, y esa contraseña solo sirve para esto." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Changer le mode économie d’énergie depuis le panneau modifie l’alimentation de ce Mac. macOS demande le mot de passe d’un administrateur, et ce mot de passe ne sert qu’à ça." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Cambiare il risparmio energetico dal pannello modifica l’energia di questo Mac. macOS chiede la password di un amministratore, e quella password serve solo a questo." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "パネルから低電力モードを切り替えると、この Mac の電源設定を変えます。そのとき管理者パスワードを求められ、パスワードはこの変更だけに使います。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "패널에서 저전력 모드를 바꾸면 이 Mac의 전원 설정을 바꿉니다. 그때 관리자 암호를 묻는데, 암호는 이 변경에만 씁니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Mudar o Modo de baixo consumo no painel altera a energia deste Mac. O macOS pede a senha de um administrador, e essa senha serve só para isso." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Переключение режима энергосбережения на панели меняет питание этого Mac. macOS просит пароль администратора, и пароль нужен только для этого." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "在面板里开关低电量模式，要改这台 Mac 的电源设置。系统这时会要管理员密码，密码只用来改低电量。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "在面板裡開關低電量模式，要改這台 Mac 的電源設定。系統這時會要管理員密碼，密碼只用來改低電量。" } }
+      }
+    },
+    "settings.permissions.lowPower.grant": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Erlauben" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Allow" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Permitir" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Autoriser" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Consenti" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "許可" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "허용" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Permitir" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разрешить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "授予权限" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "授予權限" } }
+      }
+    },
+    "settings.permissions.lowPower.granted": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Bereits erlaubt" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Already allowed" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ya permitido" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Déjà autorisé" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Già consentito" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "許可済み" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이미 허용됨" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Já permitido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Уже разрешено" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已经可以改" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "已經可以改" } }
+      }
+    },
+    "permission.menuBar.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Menüleiste" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Menu bar" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Barra de menús" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Barre des menus" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Barra dei menu" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "メニューバー" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "메뉴 막대" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Barra de menus" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Строка меню" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "菜单栏" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選單列" } }
+      }
+    },
+    "permission.bluetooth.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Bluetooth-Akku lesen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Read Bluetooth battery" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Leer la batería Bluetooth" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Lire la batterie Bluetooth" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Leggere la batteria Bluetooth" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Bluetooth の電池を読む" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Bluetooth 배터리 읽기" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Ler a bateria Bluetooth" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Читать заряд Bluetooth" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "需要读取蓝牙设备的电量" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "需要讀取藍牙裝置的電量" } }
+      }
+    },
+    "permission.bluetooth.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Als Nächstes fragt das System, ob du das erlaubst." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Next, the system will ask you to allow this." } },
+        "es": { "stringUnit": { "state": "translated", "value": "A continuación, el sistema te pedirá permiso." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ensuite, le système demandera si tu autorises ça." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Poi il sistema chiederà se lo consenti." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このあと、システムが許可をたずねます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이제 시스템에서 허용할지 묻습니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Em seguida, o sistema vai pedir permissão." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дальше система спросит, разрешить ли это." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "接下来系统会问你允不允许。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "接下來系統會問你允不允許。" } }
+      }
+    },
+    "permission.bluetooth.continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Weiter" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Continue" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Continuar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Continuer" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Continua" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "続ける" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "계속" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Continuar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Продолжить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "继续" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續" } }
+      }
+    },
+    "permission.bluetooth.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Später" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Not now" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ahora no" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Plus tard" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Non ora" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "あとで" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "나중에" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Agora não" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Не сейчас" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "以后再说" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "以後再說" } }
+      }
+    },
+    "permission.lowPower.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Administrator für den Stromsparmodus" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Administrator permission for Low Power Mode" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Permiso de administrador para el bajo consumo" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Autorisation d’administrateur pour le mode économie d’énergie" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Permesso di amministratore per il risparmio energetico" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "低電力モードには管理者権限が必要です" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "저전력 모드를 바꾸려면 관리자 권한이 필요합니다" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Permissão de administrador para o baixo consumo" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Права администратора для режима энергосбережения" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "需要管理员权限才能改低电量模式" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "需要管理員權限才能改低電量模式" } }
+      }
+    },
+    "permission.lowPower.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Als Nächstes wird das Administratorpasswort verlangt." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Next, macOS will ask for an administrator password." } },
+        "es": { "stringUnit": { "state": "translated", "value": "A continuación, macOS pedirá la contraseña de un administrador." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ensuite, macOS demandera le mot de passe d’un administrateur." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Poi macOS chiederà la password di un amministratore." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "このあと、管理者パスワードの入力を求めます。" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "이제 관리자 암호를 입력하라는 창이 나옵니다." } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Em seguida, o macOS vai pedir a senha de um administrador." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дальше macOS попросит пароль администратора." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "接下来会要求输入管理员密码。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "接下來會要求輸入管理員密碼。" } }
+      }
+    },
+    "permission.lowPower.continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Weiter" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Continue" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Continuar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Continuer" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Continua" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "続ける" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "계속" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Continuar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Продолжить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "继续" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "繼續" } }
+      }
+    },
+    "permission.lowPower.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Abbrechen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Cancel" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Cancelar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Annuler" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Annulla" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "キャンセル" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "취소" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Cancelar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отменить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "取消" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "取消" } }
+      }
+    },
     "settings.launchAtLogin": {
       "extractionState": "manual",
       "localizations": {

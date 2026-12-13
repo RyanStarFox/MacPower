@@ -2,6 +2,15 @@ import Darwin
 import Foundation
 import Security
 
+enum LowPowerAdminPrompt {
+    /// The password dialog is for changing Low Power Mode. Skip it when this
+    /// Mac can already run the command: our rule, this launch's authorization,
+    /// or a passwordless sudo that does not need another prompt.
+    static func shouldAsk(ruleInstalled: Bool, sessionAuthorized: Bool, passwordlessSudo: Bool) -> Bool {
+        !ruleInstalled && !sessionAuthorized && !passwordlessSudo
+    }
+}
+
 enum LowPowerModeController {
     static func read() -> LowPowerPreset? {
         let process = Process()
@@ -42,6 +51,42 @@ enum LowPowerModeController {
     static func shouldReapplyStrategy(previousExternal: Bool?, external: Bool, hasStrategy: Bool) -> Bool {
         guard hasStrategy, let previousExternal, previousExternal != external else { return false }
         return true
+    }
+
+    static func needsAdminPrompt() -> Bool {
+        let installed = FileManager.default.fileExists(atPath: "/etc/sudoers.d/macpower-lowpower")
+        authorization.lock.lock()
+        let authorized = authorization.ref != nil
+        authorization.lock.unlock()
+        return LowPowerAdminPrompt.shouldAsk(
+            ruleInstalled: installed,
+            sessionAuthorized: authorized,
+            passwordlessSudo: passwordlessSudoWorks()
+        )
+    }
+
+    /// Read-only. A passwordless sudo can change Low Power Mode without a dialog.
+    private static func passwordlessSudoWorks() -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/sudo")
+        process.arguments = ["-n", "/usr/bin/pmset", "-g", "custom"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            process.waitUntilExit()
+        } catch {
+            return false
+        }
+        return process.terminationStatus == 0
+    }
+
+    /// Installs the passwordless rule. The system password dialog is the grant.
+    static func grantAccess() async -> Bool {
+        await Task.detached {
+            if !needsAdminPrompt() { return true }
+            return installPasswordlessRule()
+        }.value
     }
 
     /// macOS only lets System Settings change this without a password. `pmset` asks an administrator.

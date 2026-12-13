@@ -181,3 +181,29 @@ enum QuickStartPrompt {
         stillPending || storedVersion == nil
     }
 }
+
+enum FirstLaunchStep: Equatable {
+    case quickStart
+    case menuBar
+    case none
+}
+
+enum FirstLaunchPrompt {
+    /// Quick Start comes first. The menu-bar step is only pending after that
+    /// panel has been dismissed, so an update never grows a new setup window.
+    static func step(storedVersion: String?, quickStartPending: Bool, menuBarPending: Bool) -> FirstLaunchStep {
+        if QuickStartPrompt.shouldPresent(storedVersion: storedVersion, stillPending: quickStartPending) {
+            return .quickStart
+        }
+        if menuBarPending { return .menuBar }
+        return .none
+    }
+}
+
+enum BluetoothAccessPrompt {
+    /// Explain once, the first time a panel actually needs headset battery.
+    /// A later decision is the system's; asking again would only repeat the dialog.
+    static func shouldExplain(notDetermined: Bool, alreadyOffered: Bool) -> Bool {
+        notDetermined && !alreadyOffered
+    }
+}
