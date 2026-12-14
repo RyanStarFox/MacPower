@@ -57,6 +57,7 @@ enum BluetoothBatteryReader {
         async let profiler = profilerDevices()
         let live = await MainActor.run { liveDevices() }
         var merged = merge(profiler: await profiler, live: live)
+        merged = applyingAccessoryPowerSources(merged)
         let charging = await MainActor.run { accessoryCharging() }
         merged = applyingAccessoryCharging(merged, chargingByAddress: charging)
         return merged
@@ -366,6 +367,35 @@ enum BluetoothBatteryReader {
         return lower.contains("charging") || text.contains("充电") || text.contains("充電")
     }
 
+    /// The system battery widget and `pmset -g accps` read accessory percents and
+    /// charging state from `powerd`. Long-lived processes can see stale or zero
+    /// values from `IOBluetoothDevice` after a headset reconnects; filling from
+    /// accessory power sources keeps HFP headsets like MOMENTUM 4 steady.
+    static func applyingAccessoryPowerSources(_ devices: [BluetoothSeenDevice]) -> [BluetoothSeenDevice] {
+        applyingPowerSources(devices, sources: accessoryPowerSources())
+    }
+
+    static func applyingPowerSources(
+        _ devices: [BluetoothSeenDevice],
+        sources: [NSDictionary]
+    ) -> [BluetoothSeenDevice] {
+        let parts = flattenedPowerSources(sources).filter(\.isPresent)
+        guard !parts.isEmpty else { return devices }
+        return devices.map { device in
+            var copy = device
+            for source in parts {
+                guard let part = source.part, powerSource(source, matches: device) else { continue }
+                if let level = source.level {
+                    copy.levels[part] = level
+                }
+                if source.onPower {
+                    copy.charging.insert(part)
+                }
+            }
+            return copy
+        }
+    }
+
     /// The system battery menu reads case charging from accessory power sources.
     /// `system_profiler` often omits “(Charging)” on the case, and this macOS build
     /// has no charging flag on `IOBluetoothDevice`.
@@ -379,7 +409,7 @@ enum BluetoothBatteryReader {
     ) -> [String: Set<BluetoothBatteryPart>] {
         var result: [String: Set<BluetoothBatteryPart>] = [:]
         for source in flattenedPowerSources(sources) {
-            guard let part = source.part, source.onPower else { continue }
+            guard source.isPresent, let part = source.part, source.onPower else { continue }
             for device in devices where powerSource(source, matches: device) {
                 result[device.address, default: []].insert(part)
             }
@@ -398,6 +428,8 @@ private func IOPSCopyPowerSourcesByType(_ type: Int32) -> Unmanaged<CFArray>?
 
 private struct AccessoryPowerPart {
     var part: BluetoothBatteryPart?
+    var level: Int?
+    var isPresent: Bool
     var onPower: Bool
     var productID: Int?
     var names: [String]
@@ -409,8 +441,11 @@ private func flattenedPowerSources(_ sources: [NSDictionary]) -> [AccessoryPower
         let nested = source["Combined Parts"] as? [NSDictionary] ?? []
         let identifier = source["Part Identifier"] as? String
         if identifier != "Combined" || nested.isEmpty {
+            let present = powerSourceIsPresent(source)
             parts.append(AccessoryPowerPart(
                 part: powerPart(identifier),
+                level: present ? powerSourceLevel(source) : nil,
+                isPresent: present,
                 onPower: powerSourceIsOnPower(source),
                 productID: powerProductID(source["Product ID"]),
                 names: [source["Name"] as? String, source["Part Name"] as? String].compactMap { $0 }
@@ -420,6 +455,20 @@ private func flattenedPowerSources(_ sources: [NSDictionary]) -> [AccessoryPower
     }
     sources.forEach(visit)
     return parts
+}
+
+private func powerSourceIsPresent(_ source: NSDictionary) -> Bool {
+    guard let flag = source["Is Present"] as? NSNumber else { return true }
+    return flag.boolValue
+}
+
+private func powerSourceLevel(_ source: NSDictionary) -> Int? {
+    guard let current = (source["Current Capacity"] as? NSNumber)?.intValue, current >= 0 else { return nil }
+    if let maximum = (source["Max Capacity"] as? NSNumber)?.intValue, maximum > 0, maximum != 100 {
+        let scaled = Int((Double(current) / Double(maximum) * 100).rounded())
+        return min(100, max(0, scaled))
+    }
+    return min(100, max(0, current))
 }
 
 private func powerPart(_ identifier: String?) -> BluetoothBatteryPart? {

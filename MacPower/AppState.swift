@@ -81,6 +81,9 @@ final class AppState {
     @ObservationIgnored private var bluetoothAccessOffered = false
     @ObservationIgnored private var commandTask: Task<Void, Never>?
     @ObservationIgnored private var mobileTask: Task<Void, Never>?
+    @ObservationIgnored private var mobilePollInterval: TimeInterval?
+    @ObservationIgnored private var mobileLastRefreshedAt: Date = .distantPast
+    @ObservationIgnored private var mobileRefreshInFlight = false
     @ObservationIgnored private var mobileSeenAt: [String: Date] = [:]
     @ObservationIgnored private var settingsWindowOpen = false
 
@@ -146,6 +149,9 @@ final class AppState {
         syncLocalIP(fetchPublic: false)
         syncBluetoothMonitoring()
         syncCommandMonitoring()
+        if !Self.isRunningTests {
+            syncMobileMonitoring()
+        }
     }
 
     func setPopoverOpen(_ open: Bool) {
@@ -230,30 +236,47 @@ final class AppState {
         }
     }
 
-    /// Lockdown reads run only while the panel or settings is open.
+    /// Active polling runs every 15s while the panel or settings is open.
+    /// Background polling keeps readings warm every 5 minutes while rings are enabled,
+    /// so iPhone and Apple Watch are already ready the moment the panel opens.
     func syncMobileMonitoring() {
-        let needed = isPopoverOpen || settingsWindowOpen
-        if needed {
-            guard mobileTask == nil else { return }
-            mobileTask = Task { [weak self] in
-                while !Task.isCancelled {
-                    await self?.refreshMobileNow()
-                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+        let interval = MobileBatterySchedule.interval(
+            popoverOpen: isPopoverOpen,
+            settingsOpen: settingsWindowOpen,
+            ringsShown: settings.showStatusRings
+        )
+        guard interval != mobilePollInterval || (interval != nil && mobileTask == nil) else { return }
+        mobileTask?.cancel()
+        mobileTask = nil
+        mobilePollInterval = interval
+        guard let interval else { return }
+        let nanos = UInt64(interval * 1_000_000_000)
+        mobileTask = Task { [weak self] in
+            if let self {
+                let elapsed = Date().timeIntervalSince(self.mobileLastRefreshedAt)
+                if elapsed < interval {
+                    let wait = UInt64(max(0, interval - elapsed) * 1_000_000_000)
+                    try? await Task.sleep(nanoseconds: wait)
                 }
             }
-        } else {
-            mobileTask?.cancel()
-            mobileTask = nil
+            while !Task.isCancelled {
+                await self?.refreshMobileNow()
+                try? await Task.sleep(nanoseconds: nanos)
+            }
         }
     }
 
     func refreshMobileNow() async {
+        guard !mobileRefreshInFlight else { return }
+        mobileRefreshInFlight = true
+        defer { mobileRefreshInFlight = false }
         let snapshot = await MobileBatteryReader.load()
+        mobileLastRefreshedAt = Date()
         let kept = MobileBatteryHold.apply(
             latest: snapshot.devices,
             previous: mobileDevices,
             seenAt: &mobileSeenAt,
-            now: Date()
+            now: mobileLastRefreshedAt
         )
         let changed = mobileDevices != kept || mobileNeedsTrust != snapshot.needsTrust
         mobileDevices = kept
@@ -286,11 +309,20 @@ final class AppState {
     /// Shows a just-connected headset before the slow Bluetooth scan finishes.
     private func publishBluetooth(live: [BluetoothSeenDevice]) {
         var next = BluetoothBatteryReader.merge(profiler: bluetoothProfiler, live: live)
-        var charging = bluetoothCharging
-        for (address, parts) in BluetoothBatteryReader.powerSourceCharging(matching: next) {
-            charging[address, default: []].formUnion(parts)
+        let knownAddresses = Set(next.map(\.address))
+        for saved in settings.bluetoothRingDevices where !knownAddresses.contains(saved.address) {
+            next.append(BluetoothSeenDevice(
+                address: saved.address,
+                name: saved.name,
+                connected: false,
+                levels: [:],
+                productID: saved.productID,
+                minorType: saved.minorType,
+                vendorID: saved.vendorID
+            ))
         }
-        next = BluetoothBatteryReader.applyingAccessoryCharging(next, chargingByAddress: charging)
+        next = BluetoothBatteryReader.applyingAccessoryPowerSources(next)
+        next = BluetoothBatteryReader.applyingAccessoryCharging(next, chargingByAddress: bluetoothCharging)
         next = BluetoothLevelHold.apply(&bluetoothLevelMemory, to: next, now: Date())
         let layoutChanged = bluetoothLayoutSignature(bluetoothDevices) != bluetoothLayoutSignature(next)
         bluetoothDevices = next
