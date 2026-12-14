@@ -257,6 +257,7 @@ final class AppState {
         )
         let changed = mobileDevices != kept || mobileNeedsTrust != snapshot.needsTrust
         mobileDevices = kept
+        settings.adoptMobileDevices(kept)
         mobileNeedsTrust = snapshot.needsTrust
         if changed { onPopoverLayoutChange?() }
     }

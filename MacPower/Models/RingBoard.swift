@@ -95,6 +95,39 @@ enum ChargeBoltStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Caption under a single-value ring. Inline keeps "电量：100%". Stacked puts the name above the number.
+enum RingCaptionLayout: String, Codable, CaseIterable, Identifiable, Sendable {
+    case inline
+    case stacked
+
+    var id: String { rawValue }
+
+    var localizationKey: String {
+        switch self {
+        case .inline: "settings.rings.captionLayout.inline"
+        case .stacked: "settings.rings.captionLayout.stacked"
+        }
+    }
+}
+
+struct RingCaptionPresentation: Equatable, Sendable {
+    var title: String?
+    var caption: String
+
+    static func make(layout: RingCaptionLayout, name: String, value: String, inline: String) -> RingCaptionPresentation {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return RingCaptionPresentation(title: nil, caption: value)
+        }
+        switch layout {
+        case .inline:
+            return RingCaptionPresentation(title: nil, caption: inline)
+        case .stacked:
+            return RingCaptionPresentation(title: trimmed, caption: value)
+        }
+    }
+}
+
 enum ChargeBoltPolicy {
     /// Below 100% uses the charging choice. At 100% uses the full choice.
     static func style(
@@ -570,7 +603,21 @@ enum HeadphoneModel: Equatable, Sendable {
         return ([combined] + chain).filter { seen.insert($0).inserted }
     }
 
+    /// AirPods and AirPods Pro use one earbud drawing only when that ear is the whole ring.
+    var usesAirPodsBudIcons: Bool {
+        switch self {
+        case .airpods, .airpodsPro: return true
+        default: return false
+        }
+    }
+
     func symbolName(parts: [BluetoothBatteryPart]) -> String {
+        if usesAirPodsBudIcons {
+            if parts.count == 1, let part = parts.first, part == .left || part == .right {
+                return symbolName(part: part)
+            }
+            return symbolName(part: .single)
+        }
         if parts.count == 1, let part = parts.first { return symbolName(part: part) }
         switch self {
         case .generic: return "headphones"
@@ -738,6 +785,8 @@ enum HeadphoneModel: Equatable, Sendable {
 struct BluetoothRingDevice: Codable, Equatable, Identifiable, Sendable {
     var address: String
     var name: String
+    /// Shown on the ring when set. Empty keeps the name reported by the device.
+    var customName: String? = nil
     /// True when the device reports left, right, or a case, not one battery.
     var multi: Bool
     var rings: [BluetoothDisplayRing]
@@ -748,12 +797,16 @@ struct BluetoothRingDevice: Codable, Equatable, Identifiable, Sendable {
     var vendorID: String?
 
     var id: String { address }
+    var displayName: String {
+        let trimmed = customName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? name : trimmed
+    }
     var model: HeadphoneModel {
         HeadphoneModel.detect(name: name, productID: productID, minorType: minorType, vendorID: vendorID)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case address, name, multi, rings, parts, whenDisconnected, productID, minorType, vendorID
+        case address, name, customName, multi, rings, parts, whenDisconnected, productID, minorType, vendorID
     }
 
     init(
@@ -778,6 +831,7 @@ struct BluetoothRingDevice: Codable, Equatable, Identifiable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         address = try container.decode(String.self, forKey: .address)
         name = try container.decode(String.self, forKey: .name)
+        customName = try container.decodeIfPresent(String.self, forKey: .customName)
         if let rings = try container.decodeIfPresent([BluetoothDisplayRing].self, forKey: .rings) {
             self.rings = rings
             multi = try container.decodeIfPresent(Bool.self, forKey: .multi)
@@ -798,6 +852,7 @@ struct BluetoothRingDevice: Codable, Equatable, Identifiable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(address, forKey: .address)
         try container.encode(name, forKey: .name)
+        try container.encodeIfPresent(customName, forKey: .customName)
         try container.encode(multi, forKey: .multi)
         try container.encode(rings, forKey: .rings)
         try container.encodeIfPresent(productID, forKey: .productID)
@@ -814,7 +869,7 @@ struct RingItem: Codable, Equatable, Hashable, Identifiable, Sendable {
     var part: BluetoothBatteryPart?
     /// A user command whose stdout contains a number.
     var commandID: UUID?
-    /// A live iPhone or Apple Watch reading. Not written into the saved layout.
+    /// An iPhone, iPad, or Apple Watch the user keeps in the ring layout.
     var mobileID: String? = nil
 
     var id: String {

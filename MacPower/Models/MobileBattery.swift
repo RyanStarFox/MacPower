@@ -1,6 +1,6 @@
 import Foundation
 
-enum MobileBatteryKind: String, Equatable, Sendable {
+enum MobileBatteryKind: String, Codable, Equatable, Sendable {
     case phone
     case pad
     case pod
@@ -29,6 +29,56 @@ enum MobileBatteryKind: String, Equatable, Sendable {
         case .watch: "Apple Watch"
         case .device: "Device"
         }
+    }
+}
+
+struct MobileRingRecord: Codable, Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var kind: MobileBatteryKind
+    var colorID: UUID?
+    var hidden: Bool
+    /// Shown on the ring when set. Empty keeps the name reported by the device.
+    var customName: String? = nil
+
+    var displayName: String {
+        let chosen = customName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !chosen.isEmpty { return chosen }
+        let reported = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return reported.isEmpty ? kind.fallbackName : reported
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, kind, colorID, hidden, customName
+    }
+
+    init(id: String, name: String, kind: MobileBatteryKind, colorID: UUID?, hidden: Bool, customName: String? = nil) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.colorID = colorID
+        self.hidden = hidden
+        self.customName = customName
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        kind = try container.decode(MobileBatteryKind.self, forKey: .kind)
+        colorID = try container.decodeIfPresent(UUID.self, forKey: .colorID)
+        hidden = try container.decode(Bool.self, forKey: .hidden)
+        customName = try container.decodeIfPresent(String.self, forKey: .customName)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(kind, forKey: .kind)
+        try container.encodeIfPresent(colorID, forKey: .colorID)
+        try container.encode(hidden, forKey: .hidden)
+        try container.encodeIfPresent(customName, forKey: .customName)
     }
 }
 
@@ -162,9 +212,13 @@ enum MobileBatteryHold {
 }
 
 enum MobileBatteryBoard {
-    /// Live readings sit on the last ring row. They are not saved into the layout,
-    /// so a phone that is no longer trusted or connected disappears.
-    static func appending(_ devices: [MobileBatteryDevice], to rows: [[RingItem]]) -> [[RingItem]] {
+    /// A reading that is not already placed goes on the last row.
+    /// Hidden ids stay out, so removing a phone in settings keeps it removed.
+    static func appending(
+        _ devices: [MobileBatteryDevice],
+        to rows: [[RingItem]],
+        except hidden: Set<String> = []
+    ) -> [[RingItem]] {
         guard !devices.isEmpty else { return rows }
         var rows = rows
         if rows.isEmpty { rows = [[]] }
@@ -173,7 +227,7 @@ enum MobileBatteryBoard {
         for item in last {
             if let mobileID = item.mobileID { seen.insert(mobileID) }
         }
-        for device in devices where seen.insert(device.id).inserted {
+        for device in devices where !hidden.contains(device.id) && seen.insert(device.id).inserted {
             last.append(.mobile(device.id))
         }
         rows.append(last)

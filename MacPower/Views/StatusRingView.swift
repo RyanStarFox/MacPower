@@ -6,6 +6,8 @@ struct StatusRingView: View {
     var fillLeft: Color
     var fillRight: Color
     var caption: String
+    /// Name drawn above the value. Single-value rings use it, including Mac metrics.
+    var title: String? = nil
     var accessibilityName: String
     var glyph: GlyphSlot
     var glyphTint: Color? = nil
@@ -55,15 +57,32 @@ struct StatusRingView: View {
             }
             .frame(width: diameter, height: diameter)
 
+            ringCaption
+        }
+        .frame(maxWidth: .infinity, alignment: title == nil ? .center : .top)
+        .onAppear { armProgressAnimation($animateProgress) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityValue ?? "\(accessibilityName) \(Int(clamped.rounded()))%"))
+    }
+
+    @ViewBuilder
+    private var ringCaption: some View {
+        if let title, !title.isEmpty {
+            VStack(spacing: 1) {
+                Text(title)
+                    .autoFittingCaption(minimumScale: 0.55)
+                Text(caption)
+                    .autoFittingCaption()
+            }
+            .font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+            .foregroundStyle(.primary)
+            .frame(height: 24, alignment: .top)
+        } else {
             Text(caption)
                 .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.primary)
                 .autoFittingCaption()
         }
-        .frame(maxWidth: .infinity)
-        .onAppear { armProgressAnimation($animateProgress) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(accessibilityValue ?? "\(accessibilityName) \(Int(clamped.rounded()))%"))
     }
 
     /// Progress keeps its end where the percent says it is. When charging, the
@@ -241,6 +260,8 @@ struct PairRingView: View {
     var rightColor: Color
     var leftGlyph: GlyphSlot
     var rightGlyph: GlyphSlot
+    /// One icon in the middle. AirPods use this instead of a bud on each half.
+    var centerGlyph: GlyphSlot? = nil
     var leftCaption: String
     var rightCaption: String
     var accessibilityValue: String
@@ -259,25 +280,32 @@ struct PairRingView: View {
             ZStack {
                 ringTracks
                 ringFills(left: left, right: right)
-                HStack(spacing: 0) {
+                if let centerGlyph {
                     GlyphSlotView(
-                        slot: leftGlyph,
-                        systemPointSize: 13,
-                        assetSide: 15,
+                        slot: centerGlyph,
+                        systemPointSize: StatusRingView.glyphPointSize,
+                        assetSide: StatusRingView.glyphAssetSide,
                         prefersMonochrome: true,
                         ink: StatusRingView.systemGlyphInk(colorScheme: colorScheme)
                     )
-                    .frame(maxWidth: .infinity)
-                    GlyphSlotView(
-                        slot: rightGlyph,
-                        systemPointSize: 13,
-                        assetSide: 15,
-                        prefersMonochrome: true,
-                        ink: StatusRingView.systemGlyphInk(colorScheme: colorScheme)
-                    )
-                    .frame(maxWidth: .infinity)
+                } else {
+                    HStack(spacing: 2) {
+                        GlyphSlotView(
+                            slot: leftGlyph,
+                            systemPointSize: 13,
+                            assetSide: 15,
+                            prefersMonochrome: true,
+                            ink: StatusRingView.systemGlyphInk(colorScheme: colorScheme)
+                        )
+                        GlyphSlotView(
+                            slot: rightGlyph,
+                            systemPointSize: 13,
+                            assetSide: 15,
+                            prefersMonochrome: true,
+                            ink: StatusRingView.systemGlyphInk(colorScheme: colorScheme)
+                        )
+                    }
                 }
-                .frame(width: diameter - lineWidth * 2 - 4)
                 chargeBadgeLayer(diameter: diameter, lineWidth: lineWidth, marks: chargeMarks)
             }
             .frame(width: diameter, height: diameter)

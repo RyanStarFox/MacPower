@@ -19203,6 +19203,70 @@
         "ru": { "stringUnit": { "state": "translated", "value": "Перетаскивайте ≡, чтобы двигать кольцо в строке или между строками." } }
       }
     },
+    "ring.caption.inline %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "en": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%@ : %@" } },
+        "it": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@: %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%@：%@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@：%@" } }
+      }
+    },
+    "settings.rings.captionLayout": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Text" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Text" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Texto" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Texte" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Testo" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "テキスト" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "텍스트" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Texto" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Текст" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文字" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "文字" } }
+      }
+    },
+    "settings.rings.captionLayout.inline": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Eine Zeile: Eintrag: Zahl" } },
+        "en": { "stringUnit": { "state": "translated", "value": "One line: Label: value" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Una línea: elemento: número" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Une ligne : libellé : valeur" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Una riga: voce: numero" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "1行：項目：数値" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "한 줄: 항목: 숫자" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Uma linha: item: número" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Одна строка: пункт: число" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "一行：条目：数字" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "一行：項目：數字" } }
+      }
+    },
+    "settings.rings.captionLayout.stacked": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zwei Zeilen: Eintrag, dann Zahl" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Two lines: label, then value" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Dos líneas: elemento y luego número" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Deux lignes : libellé, puis valeur" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Due righe: voce, poi numero" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "2行：1行目は項目、2行目は数値" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "두 줄: 첫 줄은 항목, 둘째 줄은 숫자" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Duas linhas: item e depois número" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Две строки: пункт, затем число" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "两行：第一行条目，第二行数字" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "兩行：第一行項目，第二行數字" } }
+      }
+    },
     "settings.rings.bluetooth.options": {
       "extractionState": "manual",
       "localizations": {
@@ -19217,6 +19281,22 @@
         "pt-BR": { "stringUnit": { "state": "translated", "value": "Opções…" } },
         "it": { "stringUnit": { "state": "translated", "value": "Opzioni…" } },
         "ru": { "stringUnit": { "state": "translated", "value": "Параметры…" } }
+      }
+    },
+    "settings.rings.bluetooth.displayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Angezeigter Name" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Display name" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nombre mostrado" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Nom affiché" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Nome mostrato" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "表示名" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "표시 이름" } },
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "Nome exibido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Отображаемое имя" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "显示名字" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "顯示名字" } }
       }
     },
     "settings.rings.bluetooth.caption": {
