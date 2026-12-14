@@ -21,11 +21,24 @@ xcodebuild \
 
 # Apple Development signatures are not trusted on other Macs and often surface
 # as “app is damaged” after download. Re-sign ad-hoc for the public DMG.
-codesign --force --deep --sign - \
+# Sign inside out. --deep would stamp the app entitlements onto the helper and
+# drop disable-library-validation, so the helper cannot load its own dylibs.
+for lib in "$app/Contents/Frameworks/MobileBattery/"*.dylib; do
+  codesign --force --sign - --options runtime --timestamp=none "$lib"
+done
+codesign --force --sign - \
+  --options runtime \
+  --entitlements "$root/helpers/MobileBattery/helper.entitlements" \
+  --timestamp=none \
+  "$app/Contents/Helpers/MacPowerMobileBattery"
+codesign --force --sign - \
   --options runtime \
   --entitlements "$root/MacPower/MacPower.entitlements" \
   --timestamp=none \
   "$app"
+codesign -d --entitlements - "$app/Contents/Helpers/MacPowerMobileBattery" 2>&1 \
+  | grep -q 'disable-library-validation'
+"$app/Contents/Helpers/MacPowerMobileBattery" >/dev/null
 
 rm -rf "$stage"
 mkdir -p "$stage"

@@ -921,7 +921,8 @@ private struct QuickStartIllustration: View {
                     percent: 86,
                     fillLeft: battery.left,
                     fillRight: battery.right,
-                    caption: Localization.string(RingKind.battery.captionKey, language: language, 86),
+                    caption: "86%",
+                    title: Localization.string(RingKind.battery.localizationKey, language: language),
                     accessibilityName: "",
                     glyph: icons.slot(for: RingKind.battery),
                     chargeMarks: RingChargeMark.placed([battery.left])
@@ -932,7 +933,8 @@ private struct QuickStartIllustration: View {
                     percent: 28,
                     fillLeft: cpu.left,
                     fillRight: cpu.right,
-                    caption: Localization.string(RingKind.cpu.captionKey, language: language, 28),
+                    caption: "28%",
+                    title: Localization.string(RingKind.cpu.localizationKey, language: language),
                     accessibilityName: "",
                     glyph: icons.slot(for: RingKind.cpu)
                 )
@@ -942,7 +944,8 @@ private struct QuickStartIllustration: View {
                     percent: 41,
                     fillLeft: gpu.left,
                     fillRight: gpu.right,
-                    caption: Localization.string(RingKind.gpu.captionKey, language: language, 41),
+                    caption: "41%",
+                    title: Localization.string(RingKind.gpu.localizationKey, language: language),
                     accessibilityName: "",
                     glyph: icons.slot(for: RingKind.gpu)
                 )
@@ -952,7 +955,8 @@ private struct QuickStartIllustration: View {
                     percent: 64,
                     fillLeft: memory.left,
                     fillRight: memory.right,
-                    caption: Localization.string(RingKind.memory.captionKey, language: language, 64),
+                    caption: "64%",
+                    title: Localization.string(RingKind.memory.localizationKey, language: language),
                     accessibilityName: "",
                     glyph: icons.slot(for: RingKind.memory)
                 )

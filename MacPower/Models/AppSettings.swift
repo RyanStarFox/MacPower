@@ -165,10 +165,12 @@ final class AppSettings {
         static let ringOddRow = "ringOddRow"
         static let ringRows = "ringRows"
         static let bluetoothRingDevices = "bluetoothRingDevices"
+        static let mobileRings = "mobileRings"
         static let commandRings = "commandRings"
         static let commandRingInterval = "commandRingInterval"
         static let slotIconColors = "slotIconColors"
         static let ringChargeBadges = "ringChargeBadges"
+        static let ringCaptionLayouts = "ringCaptionLayouts"
         static let fullChargeBadge = "fullChargeBadge"
         static let chargeBoltStyle = "chargeBoltStyle"
         static let fullChargeBoltStyle = "fullChargeBoltStyle"
@@ -439,6 +441,11 @@ final class AppSettings {
     /// Stable identity for each panel row, so a line break keeps its place while it is dragged.
     var ringRowIDs: [UUID] = []
 
+    /// iPhone, iPad, and Apple Watch rings kept in the layout. Hidden ones stay out until shown again.
+    var mobileRings: [MobileRingRecord] {
+        didSet { persistMobileRings() }
+    }
+
     /// Bluetooth devices the user chose to show as rings.
     var bluetoothRingDevices: [BluetoothRingDevice] {
         didSet {
@@ -479,6 +486,11 @@ final class AppSettings {
     /// Charging-badge choices keyed by ring or Bluetooth part. Missing means on.
     var ringChargeBadges: [String: RingChargeBadgeStyle] {
         didSet { persistRingChargeBadges() }
+    }
+
+    /// One-line or two-line captions. Missing means two lines: name, then value.
+    var ringCaptionLayouts: [String: RingCaptionLayout] {
+        didSet { persistRingCaptionLayouts() }
     }
 
     /// Bolt while charging below 100%.
@@ -536,6 +548,10 @@ final class AppSettings {
         "bt:\(address):\(ringID.uuidString):\(part.rawValue)"
     }
 
+    static func chargeBadgeKey(mobileID: String) -> String {
+        "mobile:\(mobileID)"
+    }
+
     func chargeBadgeStyle(key: String) -> RingChargeBadgeStyle {
         ringChargeBadges[key] ?? .on
     }
@@ -544,6 +560,35 @@ final class AppSettings {
         var copy = style
         copy.samplePercent = min(100, max(0, copy.samplePercent))
         ringChargeBadges[key] = copy
+    }
+
+    static func captionLayoutKey(slot: RingSlot) -> String {
+        "slot:\(slot.rawValue)"
+    }
+
+    static func captionLayoutKey(mobileID: String) -> String {
+        "mobile:\(mobileID)"
+    }
+
+    static func captionLayoutKey(ringID: UUID) -> String {
+        "ring:\(ringID.uuidString)"
+    }
+
+    static func captionLayoutKey(commandID: UUID) -> String {
+        "command:\(commandID.uuidString)"
+    }
+
+    func captionLayout(key: String) -> RingCaptionLayout {
+        ringCaptionLayouts[key] ?? .stacked
+    }
+
+    func setCaptionLayout(_ layout: RingCaptionLayout, key: String) {
+        if layout == .stacked {
+            guard ringCaptionLayouts[key] != nil else { return }
+            ringCaptionLayouts.removeValue(forKey: key)
+        } else {
+            ringCaptionLayouts[key] = layout
+        }
     }
 
     /// Every ring and speed slot, in the order shown in settings. Enabled ones
@@ -682,7 +727,16 @@ final class AppSettings {
             }
         }
         let visible = RingBoard.visibleRows(rows: shown, devices: bluetoothRingDevices, seen: seen)
-        return MobileBatteryBoard.appending(mobile, to: visible)
+        let connected = Set(mobile.map(\.id))
+        let hidden = Set(mobileRings.filter(\.hidden).map(\.id))
+        let placed = visible.compactMap { row -> [RingItem]? in
+            let kept = row.filter { item in
+                guard let id = item.mobileID else { return true }
+                return connected.contains(id)
+            }
+            return kept.isEmpty ? nil : kept
+        }
+        return MobileBatteryBoard.appending(mobile, to: placed, except: hidden)
     }
 
     private func alignRingRowIDs() {
@@ -772,6 +826,80 @@ final class AppSettings {
         let destination = min(index, ringRows.count - 1)
         ringRows[destination].append(contentsOf: items)
         ringRows = occupiedRows(ringRows)
+    }
+
+    func adoptMobileDevices(_ devices: [MobileBatteryDevice]) {
+        var records = mobileRings
+        var changed = false
+        var appended: [String] = []
+        let placed = Set(ringRows.flatMap { $0.compactMap(\.mobileID) })
+        for device in devices {
+            if let index = records.firstIndex(where: { $0.id == device.id }) {
+                if records[index].name != device.name || records[index].kind != device.kind {
+                    records[index].name = device.name
+                    records[index].kind = device.kind
+                    changed = true
+                }
+                if records[index].hidden || placed.contains(device.id) { continue }
+                appended.append(device.id)
+            } else {
+                records.append(MobileRingRecord(
+                    id: device.id,
+                    name: device.name,
+                    kind: device.kind,
+                    colorID: nil,
+                    hidden: false
+                ))
+                changed = true
+                appended.append(device.id)
+            }
+        }
+        if changed { mobileRings = records }
+        guard !appended.isEmpty else { return }
+        if ringRows.isEmpty { ringRows = [[]] }
+        for id in appended {
+            ringRows[ringRows.count - 1].append(.mobile(id))
+        }
+    }
+
+    func removeMobileRing(id: String) {
+        if let index = mobileRings.firstIndex(where: { $0.id == id }) {
+            mobileRings[index].hidden = true
+        }
+        ringRows = occupiedRows(ringRows.map { row in
+            row.filter { $0.mobileID != id }
+        })
+    }
+
+    func showMobileRing(id: String, inRow row: Int?) {
+        guard let index = mobileRings.firstIndex(where: { $0.id == id }) else { return }
+        mobileRings[index].hidden = false
+        let placed = ringRows.flatMap { $0 }.contains { $0.mobileID == id }
+        if !placed {
+            if row == nil {
+                addRingRow()
+                ringRows[ringRows.count - 1].append(.mobile(id))
+                return
+            }
+            if ringRows.isEmpty { ringRows = [[]] }
+            let destination = ringRows.indices.contains(row!) ? row! : ringRows.count - 1
+            ringRows[destination].append(.mobile(id))
+            return
+        }
+        if let row {
+            moveRingItem(id: RingItem.mobile(id).id, toEndOfRow: row)
+        }
+    }
+
+    func setMobileDisplayName(id: String, name: String) {
+        guard let index = mobileRings.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        mobileRings[index].customName = trimmed.isEmpty ? nil : trimmed
+    }
+
+    func assignMobileRingColor(id: String, colorID: UUID) {
+        guard let index = mobileRings.firstIndex(where: { $0.id == id }) else { return }
+        mobileRings[index].colorID = colorID
     }
 
     func addBluetoothDevice(_ incoming: BluetoothSeenDevice) {
@@ -904,6 +1032,12 @@ final class AppSettings {
         }
     }
 
+    func setBluetoothDisplayName(address: String, name: String) {
+        guard let index = bluetoothRingDevices.firstIndex(where: { $0.address == address }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        bluetoothRingDevices[index].customName = trimmed.isEmpty ? nil : trimmed
+    }
+
     func removeBluetoothDisplayRing(address: String, ringID: UUID) {
         guard let index = bluetoothRingDevices.firstIndex(where: { $0.address == address }) else { return }
         bluetoothRingDevices[index].rings.removeAll { $0.id == ringID }
@@ -986,6 +1120,11 @@ final class AppSettings {
         store.set(data, forKey: Keys.ringRows)
     }
 
+    private func persistMobileRings() {
+        guard let data = try? JSONEncoder().encode(mobileRings) else { return }
+        store.set(data, forKey: Keys.mobileRings)
+    }
+
     private func persistBluetoothDevices() {
         guard let data = try? JSONEncoder().encode(bluetoothRingDevices) else { return }
         store.set(data, forKey: Keys.bluetoothRingDevices)
@@ -1017,6 +1156,11 @@ final class AppSettings {
     private func persistRingChargeBadges() {
         guard let data = try? JSONEncoder().encode(ringChargeBadges) else { return }
         store.set(data, forKey: Keys.ringChargeBadges)
+    }
+
+    private func persistRingCaptionLayouts() {
+        guard let data = try? JSONEncoder().encode(ringCaptionLayouts) else { return }
+        store.set(data, forKey: Keys.ringCaptionLayouts)
     }
 
     func moveRingCatalogItem(_ slot: RingSlot, to target: RingSlot) {
@@ -1657,6 +1801,12 @@ final class AppSettings {
         ringRows = linkedRows
         ringRowIDs = linkedRows.map { _ in UUID() }
         bluetoothRingDevices = loadedDevices
+        if let data = defaults.data(forKey: Keys.mobileRings),
+           let stored = try? JSONDecoder().decode([MobileRingRecord].self, from: data) {
+            mobileRings = stored
+        } else {
+            mobileRings = []
+        }
         if let data = defaults.data(forKey: Keys.commandRings),
            let stored = try? JSONDecoder().decode([CommandRing].self, from: data) {
             commandRings = stored
@@ -1680,6 +1830,12 @@ final class AppSettings {
             ringChargeBadges = stored
         } else {
             ringChargeBadges = [:]
+        }
+        if let data = defaults.data(forKey: Keys.ringCaptionLayouts),
+           let stored = try? JSONDecoder().decode([String: RingCaptionLayout].self, from: data) {
+            ringCaptionLayouts = stored
+        } else {
+            ringCaptionLayouts = [:]
         }
         chargeBoltStyle = ChargeBoltStyle(rawValue: defaults.string(forKey: Keys.chargeBoltStyle) ?? "") ?? .systemWhite
         let storedFull = defaults.string(forKey: Keys.fullChargeBoltStyle)

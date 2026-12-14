@@ -423,6 +423,14 @@ final class LoginLaunchTests: XCTestCase {
             vendorID: "0x004C"
         )
         XCTAssertEqual(airpods.symbolName(parts: [.left, .right, .box]), "airpods.gen4")
+        XCTAssertEqual(airpods.symbolName(parts: [.left, .right]), "airpods.gen4")
+        XCTAssertEqual(airpods.symbolName(parts: [.box]), "airpods.gen4")
+        XCTAssertEqual(airpods.symbolName(parts: [.left]), "airpods.gen4.left")
+        XCTAssertEqual(airpods.symbolName(parts: [.right]), "airpods.gen4.right")
+        let pro = HeadphoneModel.airpodsPro(generation: 2)
+        XCTAssertEqual(pro.symbolName(parts: [.right]), "airpods.pro.right")
+        XCTAssertEqual(pro.symbolName(parts: [.left, .box]), "airpods.pro")
+        XCTAssertEqual(pro.symbolName(parts: [.box]), "airpods.pro")
         XCTAssertEqual(airpods.symbolName(part: .left), "airpods.gen4.left")
         XCTAssertFalse(airpods.symbolName(part: .single).contains("B868"))
         XCTAssertEqual(

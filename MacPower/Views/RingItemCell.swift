@@ -23,22 +23,31 @@ struct RingItemCell: View {
     @ViewBuilder
     private func mobileRing(_ id: String) -> some View {
         if let device = appState.mobileDevices.first(where: { $0.id == id }) {
-            let language = appState.settings.language
             let percent = Double(device.percent)
-            let colors = appState.settings.ringTint.scheme(for: .battery).colors(percent: percent)
-            let name = device.displayName
+            let record = appState.settings.mobileRings.first { $0.id == id }
+            let colorID = record?.colorID
+            let colors = appState.settings.ringTint.scheme(colorID: colorID).colors(percent: percent)
+            let name = record?.displayName ?? device.displayName
             let caption = "\(device.percent)%"
-            let chargingNote = Localization.string("ring.charging", language: language)
-            let onPower = device.showsChargeBolt
-            let spoken = onPower ? "\(name) \(caption), \(chargingNote)" : "\(name) \(caption)"
-            // These devices always show a bolt while on power, in the ring's own stroke color, including at 100%.
-            // AirPods keep the per-part badge toggle and the global bolt styles.
-            let marks = onPower ? [RingChargeMark(color: colors.left, slot: 0)] : []
+            let lines = captionLines(
+                key: AppSettings.captionLayoutKey(mobileID: id),
+                name: name,
+                value: caption,
+                inline: namedInline(name: name, value: caption)
+            )
+            let badge = appState.settings.chargeBadgeStyle(key: AppSettings.chargeBadgeKey(mobileID: id))
+            let marks = device.showsChargeBolt && badge.enabled
+                ? chargeBoltMarks(percent: device.fullyCharged ? 100 : device.percent, badge: badge)
+                : []
+            let spoken = marks.isEmpty
+                ? "\(name) \(caption)"
+                : chargingAccessibility("\(name) \(caption)", charging: true)
             StatusRingView(
                 percent: percent,
                 fillLeft: colors.left,
                 fillRight: colors.right,
-                caption: caption,
+                caption: lines.caption,
+                title: lines.title,
                 accessibilityName: name,
                 glyph: .system(device.symbolName),
                 accessibilityValue: spoken,
@@ -59,11 +68,18 @@ struct RingItemCell: View {
             return String(format: "%.1f", value)
         }()
         let name = ring?.name ?? ""
+        let lines = captionLines(
+            key: ring.map { AppSettings.captionLayoutKey(commandID: $0.id) } ?? "command",
+            name: name,
+            value: caption,
+            inline: namedInline(name: name, value: caption)
+        )
         StatusRingView(
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: caption,
+            caption: lines.caption,
+            title: lines.title,
             accessibilityName: name.isEmpty ? caption : "\(name) \(caption)",
             glyph: .system("terminal")
         )
@@ -86,7 +102,7 @@ struct RingItemCell: View {
         if let ring, let face {
             let device = devices.first { $0.address == item.address }
             let model = device?.model ?? .generic
-            let name = device?.name ?? item.address ?? ""
+            let name = device?.displayName ?? item.address ?? ""
             let captions = bluetoothCaptions(face: face, language: language)
             let title = ([name] + captions).joined(separator: " ")
             let tint = appState.settings.ringTint
@@ -102,6 +118,7 @@ struct RingItemCell: View {
                     rightColor: ring.sideColors[right]?.color ?? rightScheme.colors(percent: rightPercent).left,
                     leftGlyph: ring.shownGlyph(model: model, part: left),
                     rightGlyph: ring.shownGlyph(model: model, part: right),
+                    centerGlyph: model.usesAirPodsBudIcons ? ring.shownGlyph(model: model, parts: face.parts) : nil,
                     leftCaption: bluetoothCaption(part: left, face: face, language: language),
                     rightCaption: bluetoothCaption(part: right, face: face, language: language),
                     accessibilityValue: chargingAccessibility(title, charging: !chargeMarks(face: face, address: item.address ?? "", ringID: ring.id).isEmpty),
@@ -112,11 +129,19 @@ struct RingItemCell: View {
                 let shown = Double(percent ?? 0)
                 let colors = tint.scheme(colorID: ring.colorID).colors(percent: shown)
                 let marks = chargeMarks(face: face, address: item.address ?? "", ringID: ring.id)
+                let value = face.isPlaceholder ? "—" : "\(percent ?? 0)%"
+                let lines = captionLines(
+                    key: AppSettings.captionLayoutKey(ringID: ring.id),
+                    name: name,
+                    value: value,
+                    inline: namedInline(name: name, value: value)
+                )
                 StatusRingView(
                     percent: shown,
                     fillLeft: colors.left,
                     fillRight: colors.right,
-                    caption: face.isPlaceholder ? "—" : "\(percent ?? 0)%",
+                    caption: lines.caption,
+                    title: lines.title,
                     accessibilityName: title,
                     glyph: ring.shownGlyph(model: model, parts: face.parts),
                     glyphTint: ring.iconColor?.color,
@@ -126,7 +151,10 @@ struct RingItemCell: View {
             } else {
                 MeterRingView(
                     segments: meterSegments(face: face, ring: ring),
-                    glyph: ring.shownGlyph(model: model, parts: ring.parts),
+                    glyph: ring.shownGlyph(
+                        model: model,
+                        parts: model.usesAirPodsBudIcons ? face.parts : ring.parts
+                    ),
                     glyphTint: ring.iconColor?.color,
                     accessibilityValue: chargingAccessibility(
                         title,
@@ -206,17 +234,23 @@ struct RingItemCell: View {
         let colors = appState.settings.ringTint.scheme(forSegment: .batteryTemperature).colors(percent: percent)
         let unit = appState.settings.temperatureUnit
         let value = celsius.map { BatteryTemperatureFormat.caption(celsius: $0, unit: unit) } ?? "—"
-        let caption = Localization.string("ring.caption.batteryTemperature %@", language: language, value)
         let name = Localization.string("settings.rings.batteryTemperature", language: language)
+        let lines = captionLines(
+            key: AppSettings.captionLayoutKey(slot: .batteryTemperature),
+            name: name,
+            value: value,
+            inline: Localization.string("ring.caption.batteryTemperature %@", language: language, value)
+        )
         return StatusRingView(
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: caption,
+            caption: lines.caption,
+            title: lines.title,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: .batteryTemperature),
             glyphTint: appState.settings.slotIconColors[RingSlot.batteryTemperature.rawValue]?.color,
-            accessibilityValue: "\(name) \(caption)"
+            accessibilityValue: "\(name) \(value)"
         )
     }
 
@@ -232,11 +266,18 @@ struct RingItemCell: View {
         let colors = appState.settings.ringTint.scheme(forSegment: .thermalState).colors(percent: percent)
         let caption = level.map { Localization.string($0.captionKey, language: language) } ?? "—"
         let name = Localization.string("settings.rings.thermalState", language: language)
+        let lines = captionLines(
+            key: AppSettings.captionLayoutKey(slot: .thermalState),
+            name: name,
+            value: caption,
+            inline: namedInline(name: name, value: caption)
+        )
         return StatusRingView(
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: caption,
+            caption: lines.caption,
+            title: lines.title,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: .thermalState),
             glyphTint: appState.settings.slotIconColors[RingSlot.thermalState.rawValue]?.color,
@@ -249,7 +290,13 @@ struct RingItemCell: View {
         let percent = percent(for: kind)
         let colors = appState.settings.ringTint.scheme(for: kind).colors(percent: percent)
         let name = Localization.string(kind.localizationKey, language: language)
-        let caption = metricCaption(kind, percent: percent, language: language)
+        let caption = metricValue(kind, percent: percent)
+        let lines = captionLines(
+            key: AppSettings.captionLayoutKey(slot: RingSlot(rawValue: kind.rawValue) ?? .battery),
+            name: name,
+            value: caption,
+            inline: metricInline(kind, percent: percent, language: language)
+        )
         let marks = kind == .battery ? macBatteryChargeMarks() : []
         let chargingNote = Localization.string("ring.charging", language: language)
         let spoken: String? = {
@@ -262,7 +309,8 @@ struct RingItemCell: View {
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: caption,
+            caption: lines.caption,
+            title: lines.title,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: kind),
             accessibilityValue: spoken,
@@ -347,11 +395,19 @@ struct RingItemCell: View {
         let colors = appState.settings.ringTint.scheme(forSegment: segment).colors(percent: percent)
         let rate = NetworkRateFormat.string(bytesPerSecond: bytesPerSecond)
         let name = Localization.string(nameKey, language: language)
+        let slot: RingSlot = segment == .upload ? .upload : .download
+        let lines = captionLines(
+            key: AppSettings.captionLayoutKey(slot: slot),
+            name: name,
+            value: rate,
+            inline: namedInline(name: name, value: rate)
+        )
         return StatusRingView(
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: rate,
+            caption: lines.caption,
+            title: lines.title,
             accessibilityName: name,
             glyph: glyph,
             glyphTint: colors.left,
@@ -383,7 +439,36 @@ struct RingItemCell: View {
         )
     }
 
-    private func metricCaption(_ kind: RingKind, percent: Double, language: AppLanguage) -> String {
+    private func captionLines(key: String, name: String, value: String, inline: String) -> RingCaptionPresentation {
+        RingCaptionPresentation.make(
+            layout: appState.settings.captionLayout(key: key),
+            name: name,
+            value: value,
+            inline: inline
+        )
+    }
+
+    private func namedInline(name: String, value: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return value }
+        return Localization.string("ring.caption.inline %@ %@", language: appState.settings.language, trimmed, value)
+    }
+
+    /// Second line under the ring name. The name itself is the title.
+    private func metricValue(_ kind: RingKind, percent: Double) -> String {
+        switch kind {
+        case .swap:
+            return SwapUsageFormat.string(bytes: appState.metrics.swapUsedBytes)
+        case .compressor:
+            return SwapUsageFormat.string(bytes: appState.metrics.compressorUsedBytes)
+        case .overflow:
+            return SwapUsageFormat.string(bytes: appState.metrics.overflowUsedBytes)
+        default:
+            return "\(Int(percent.rounded()))%"
+        }
+    }
+
+    private func metricInline(_ kind: RingKind, percent: Double, language: AppLanguage) -> String {
         switch kind {
         case .swap:
             return Localization.string(

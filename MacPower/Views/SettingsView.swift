@@ -826,7 +826,6 @@ struct SettingsView: View {
     @State private var ringTintOrigin: PopoverTintPreset?
     @State private var ringEditingBandID: UUID?
     @State private var ringOptionsItemID: String?
-    @State private var ringChargeBadgeItemID: String?
     @State private var showingBluetoothDevices = false
     @State private var showingCommandRing = false
     @State private var showingAuthorSupport = false
@@ -1457,12 +1456,14 @@ struct SettingsView: View {
     private func tutorialMetricRing(_ kind: RingKind, percent: Double) -> some View {
         let language = appState.settings.language
         let colors = appState.settings.ringTint.scheme(for: kind).colors(percent: percent)
+        let name = Localization.string(kind.localizationKey, language: language)
         return StatusRingView(
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: Localization.string(kind.captionKey, language: language, Int64(percent.rounded())),
-            accessibilityName: Localization.string(kind.localizationKey, language: language),
+            caption: "\(Int(percent.rounded()))%",
+            title: name,
+            accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: kind)
         )
         .frame(width: 78)
@@ -1484,6 +1485,7 @@ struct SettingsView: View {
             fillLeft: colors.left,
             fillRight: colors.right,
             caption: rate,
+            title: name,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: upload ? .upload : .download),
             glyphTint: colors.left,
@@ -1501,17 +1503,17 @@ struct SettingsView: View {
         let colors = appState.settings.ringTint.scheme(forSegment: .batteryTemperature).colors(percent: percent)
         let unit = appState.settings.temperatureUnit
         let value = BatteryTemperatureFormat.caption(celsius: celsius, unit: unit)
-        let caption = Localization.string("ring.caption.batteryTemperature %@", language: language, value)
         let name = Localization.string("settings.rings.batteryTemperature", language: language)
         return StatusRingView(
             percent: percent,
             fillLeft: colors.left,
             fillRight: colors.right,
-            caption: caption,
+            caption: value,
+            title: name,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: .batteryTemperature),
             glyphTint: colors.left,
-            accessibilityValue: "\(name) \(caption)"
+            accessibilityValue: "\(name) \(value)"
         )
         .frame(width: 78)
     }
@@ -1532,6 +1534,7 @@ struct SettingsView: View {
             fillLeft: colors.left,
             fillRight: colors.right,
             caption: caption,
+            title: name,
             accessibilityName: name,
             glyph: appState.settings.ringIcons.slot(for: .thermalState),
             glyphTint: colors.left,
@@ -3696,12 +3699,42 @@ struct SettingsView: View {
             }
             Spacer(minLength: 8)
             if item.slot == .battery {
-                chargeBadgeButton(itemID: item.id, editors: {
-                    chargeBadgeEditor(
-                        key: AppSettings.chargeBadgeKey(slot: .battery),
-                        partTitle: nil
-                    )
-                })
+                ringOptionsButton(itemID: item.id) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        captionLayoutPicker(key: AppSettings.captionLayoutKey(slot: .battery))
+                        chargeBadgeOptions(key: AppSettings.chargeBadgeKey(slot: .battery), bolt: .global)
+                    }
+                    .padding(14)
+                    .frame(width: 300)
+                }
+            } else if let slot = item.slot, slot != .speedPair {
+                ringOptionsButton(itemID: item.id) {
+                    captionLayoutPicker(key: AppSettings.captionLayoutKey(slot: slot))
+                        .padding(14)
+                        .frame(width: 300)
+                }
+            }
+            if let mobileID = item.mobileID {
+                ringOptionsButton(itemID: item.id) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        mobileDisplayNameField(id: mobileID)
+                        captionLayoutPicker(key: AppSettings.captionLayoutKey(mobileID: mobileID))
+                        chargeBadgeOptions(
+                            key: AppSettings.chargeBadgeKey(mobileID: mobileID),
+                            bolt: .badge(AppSettings.chargeBadgeKey(mobileID: mobileID))
+                        )
+                    }
+                    .padding(14)
+                    .frame(width: 300)
+                }
+                mobileColorPicker(id: mobileID)
+            }
+            if let commandID = item.commandID {
+                ringOptionsButton(itemID: item.id) {
+                    captionLayoutPicker(key: AppSettings.captionLayoutKey(commandID: commandID))
+                        .padding(14)
+                        .frame(width: 300)
+                }
             }
             if item.slot == .speedPair {
                 ringColorPicker(.download, symbol: "arrow.down")
@@ -3709,26 +3742,20 @@ struct SettingsView: View {
             } else if let slot = item.slot, let segment = RingColorSegment(rawValue: slot.rawValue) {
                 ringColorPicker(segment)
             }
-            if item.address != nil, item.commandID == nil, let address = item.address, let ringID = item.ringID {
-                if !splitColors {
-                    bluetoothColorControls(address: address, ringID: ringID)
-                }
-                Button("settings.rings.bluetooth.options") {
-                    ringOptionsItemID = item.id
-                }
-                .popover(isPresented: Binding(
-                    get: { ringOptionsItemID == item.id },
-                    set: { if !$0, ringOptionsItemID == item.id { ringOptionsItemID = nil } }
-                ), arrowEdge: .bottom) {
+            if item.address != nil, item.commandID == nil, !splitColors, let address = item.address, let ringID = item.ringID {
+                ringOptionsButton(itemID: item.id) {
                     ringBluetoothOptions(item)
-                        .environment(\.locale, appState.settings.resolvedLocale)
                 }
+                bluetoothColorControls(address: address, ringID: ringID)
             }
             ringMoveMenu(item, rowIndex: rowIndex)
         }
         if splitColors, let address = item.address, let ringID = item.ringID {
             HStack(spacing: 8) {
                 Spacer(minLength: 8)
+                ringOptionsButton(itemID: item.id) {
+                    ringBluetoothOptions(item)
+                }
                 bluetoothColorControls(address: address, ringID: ringID)
             }
         }
@@ -3848,25 +3875,28 @@ struct SettingsView: View {
         }
     }
 
-    private func chargeBadgeButton<Editors: View>(itemID: String, @ViewBuilder editors: @escaping () -> Editors) -> some View {
-        Button("settings.rings.chargeBadge") {
-            ringChargeBadgeItemID = itemID
+    private func ringOptionsButton<Content: View>(itemID: String, @ViewBuilder content: @escaping () -> Content) -> some View {
+        Button("settings.rings.bluetooth.options") {
+            ringOptionsItemID = itemID
         }
         .popover(isPresented: Binding(
-            get: { ringChargeBadgeItemID == itemID },
-            set: { if !$0, ringChargeBadgeItemID == itemID { ringChargeBadgeItemID = nil } }
+            get: { ringOptionsItemID == itemID },
+            set: { if !$0, ringOptionsItemID == itemID { ringOptionsItemID = nil } }
         ), arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 8) {
-                editors()
-                chargeBoltControls(scope: .global)
-                Text("settings.rings.chargeBadge.note")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(14)
-            .frame(width: 300)
-            .environment(\.locale, appState.settings.resolvedLocale)
+            content()
+                .environment(\.locale, appState.settings.resolvedLocale)
+        }
+    }
+
+    /// Charge bolt choices live inside Options. The row keeps Options to the left of the color.
+    private func chargeBadgeOptions(key: String, bolt: ChargeBoltScope) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            chargeBadgeEditor(key: key, partTitle: nil)
+            chargeBoltControls(scope: bolt)
+            Text("settings.rings.chargeBadge.note")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -3923,6 +3953,11 @@ struct SettingsView: View {
             }
             if item.commandID != nil {
                 return .system("terminal")
+            }
+            if let mobileID = item.mobileID {
+                let kind = appState.mobileDevices.first { $0.id == mobileID }?.kind
+                    ?? appState.settings.mobileRings.first { $0.id == mobileID }?.kind
+                return .system(kind?.symbolName ?? "iphone")
             }
             let device = appState.settings.bluetoothRingDevices.first { $0.address == item.address }
             let ring = device?.rings.first { $0.id == item.ringID }
@@ -4064,6 +4099,10 @@ struct SettingsView: View {
                 Button("settings.rings.bluetooth.remove", role: .destructive) {
                     appState.settings.removeBluetoothDevice(address: address)
                 }
+            } else if let mobileID = item.mobileID {
+                Button("settings.rings.bluetooth.remove", role: .destructive) {
+                    appState.settings.removeMobileRing(id: mobileID)
+                }
             }
         } label: {
             Image(systemName: "ellipsis.circle")
@@ -4091,10 +4130,54 @@ struct SettingsView: View {
         }
     }
 
+    private func mobileDisplayNameField(id: String) -> some View {
+        let record = appState.settings.mobileRings.first { $0.id == id }
+        let placeholder = record?.name ?? ""
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("settings.rings.bluetooth.displayName")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextField(placeholder, text: Binding(
+                get: { record?.customName ?? "" },
+                set: { appState.settings.setMobileDisplayName(id: id, name: $0) }
+            ))
+            .textFieldStyle(.roundedBorder)
+        }
+    }
+
+    private func mobileColorPicker(id: String) -> some View {
+        let tint = appState.settings.ringTint
+        let colors = tint.colors
+        let stored = appState.settings.mobileRings.first { $0.id == id }?.colorID
+        let batteryID = tint.assignments[.battery] ?? colors.first?.id
+        let current = stored.flatMap { colorID in colors.contains { $0.id == colorID } ? colorID : nil } ?? batteryID
+        let currentScheme = colors.first { $0.id == current }?.scheme
+        return HStack(spacing: 4) {
+            if let currentScheme {
+                TintRampBar(bands: currentScheme.bands, cornerRadius: 2)
+                    .frame(width: 18, height: 8)
+            }
+            Picker("settings.rings.color.pick", selection: Binding(
+                get: { current ?? UUID() },
+                set: { appState.settings.assignMobileRingColor(id: id, colorID: $0) }
+            )) {
+                ForEach(Array(colors.enumerated()), id: \.element.id) { index, item in
+                    Text(ringColorTitle(index)).tag(item.id)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .controlSize(.small)
+            .fixedSize()
+        }
+        .help(Localization.string("settings.rings.color.pick", language: appState.settings.language))
+    }
+
     @ViewBuilder
     private var ringHiddenSection: some View {
         let hidden = appState.settings.ringCatalog.filter { !appState.settings.enabledRingSlots.contains($0) }
-        if !hidden.isEmpty {
+        let hiddenMobiles = appState.settings.mobileRings.filter(\.hidden)
+        if !hidden.isEmpty || !hiddenMobiles.isEmpty {
             Section {
                 ForEach(hidden) { slot in
                     HStack(spacing: 8) {
@@ -4111,6 +4194,31 @@ struct SettingsView: View {
                             }
                             Button("settings.rings.addToNewRow") {
                                 showRing(slot, inRow: nil)
+                            }
+                        } label: {
+                            Label("settings.rings.show", systemImage: "plus.circle.fill")
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                    }
+                }
+                ForEach(hiddenMobiles) { record in
+                    HStack(spacing: 8) {
+                        GlyphSlotView(slot: .system(record.kind.symbolName), systemPointSize: 12, assetSide: 15, prefersMonochrome: true)
+                            .frame(width: 24, height: 24)
+                            .opacity(0.6)
+                        Text(record.displayName)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        Menu {
+                            ForEach(0..<appState.settings.ringRows.count, id: \.self) { index in
+                                Button(Localization.string("settings.rings.addToRow %lld", language: appState.settings.language, index + 1)) {
+                                    appState.settings.showMobileRing(id: record.id, inRow: index)
+                                }
+                            }
+                            Button("settings.rings.addToNewRow") {
+                                appState.settings.showMobileRing(id: record.id, inRow: nil)
                             }
                         } label: {
                             Label("settings.rings.show", systemImage: "plus.circle.fill")
@@ -4143,6 +4251,37 @@ struct SettingsView: View {
         }
     }
 
+    private func captionLayoutPicker(key: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("settings.rings.captionLayout")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Picker("settings.rings.captionLayout", selection: Binding(
+                get: { appState.settings.captionLayout(key: key) },
+                set: { appState.settings.setCaptionLayout($0, key: key) }
+            )) {
+                ForEach(RingCaptionLayout.allCases) { layout in
+                    Text(LocalizedStringKey(layout.localizationKey)).tag(layout)
+                }
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+        }
+    }
+
+    private func bluetoothDisplayNameField(_ device: BluetoothRingDevice) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("settings.rings.bluetooth.displayName")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextField(device.name, text: Binding(
+                get: { device.customName ?? "" },
+                set: { appState.settings.setBluetoothDisplayName(address: device.address, name: $0) }
+            ))
+            .textFieldStyle(.roundedBorder)
+        }
+    }
+
     private func bluetoothOptionsStack(
         device: BluetoothRingDevice,
         ring: BluetoothDisplayRing,
@@ -4151,8 +4290,10 @@ struct SettingsView: View {
         split: Bool
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(device.name)
-                .font(.system(size: 13, weight: .semibold))
+            bluetoothDisplayNameField(device)
+            if !split {
+                captionLayoutPicker(key: AppSettings.captionLayoutKey(ringID: ring.id))
+            }
             bluetoothRingEditor(device: device, ring: ring, index: index, catalog: catalog)
             Divider()
             bluetoothChargeBadgeEditors(address: device.address, ringID: ring.id)
@@ -5128,8 +5269,17 @@ struct SettingsView: View {
             let name = ring?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return name.isEmpty ? Localization.string("settings.rings.command.add", language: language) : name
         }
+        if let mobileID = item.mobileID {
+            if let saved = appState.settings.mobileRings.first(where: { $0.id == mobileID }) {
+                return saved.displayName
+            }
+            if let live = appState.mobileDevices.first(where: { $0.id == mobileID }) {
+                return live.displayName
+            }
+            return "iPhone"
+        }
         let device = appState.settings.bluetoothRingDevices.first { $0.address == item.address }
-        let name = device?.name ?? item.address ?? ""
+        let name = device?.displayName ?? item.address ?? ""
         let parts = device?.rings.first { $0.id == item.ringID }?.parts ?? []
         if parts.isEmpty || parts == [.single] { return name }
         let detail = parts.map { Localization.string($0.localizationKey, language: language) }.joined(separator: " + ")
@@ -5141,7 +5291,7 @@ struct SettingsView: View {
         let unused = catalog.filter { part in !device.rings.contains { $0.parts.contains(part) } }
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(device.name)
+                Text(device.displayName)
                 Spacer()
                 Button("settings.rings.bluetooth.remove") {
                     appState.settings.removeBluetoothDevice(address: device.address)
@@ -5249,7 +5399,7 @@ struct SettingsView: View {
             ?? ring.shownGlyph(model: model, parts: ring.parts)
         let stored = target.part.flatMap { ring.sideColors[$0] } ?? (target.part == nil ? ring.iconColor : nil)
         let followsLevel = target.part != nil
-        var title = target.device.name
+        var title = target.device.displayName
         if let part = target.part {
             title += " · " + Localization.string(part.localizationKey, language: language)
         } else if ring.parts.count == 1, let part = ring.parts.first, part != .single {
@@ -6415,6 +6565,7 @@ private struct FrozenRingsPanelPreview: View {
             if !appState.settings.commandRings.isEmpty {
                 await appState.refreshCommandRings()
             }
+            await appState.refreshMobileNow()
             let shot = Self.snapshot(appState: appState, colorScheme: colorScheme)
             isEmpty = shot.isEmpty
             image = shot.image

@@ -108,6 +108,86 @@ final class MobileBatteryTests: XCTestCase {
         XCTAssertNil(row[0].mobileID)
     }
 
+    func testRemovedPhoneStaysOutOfTheLayout() {
+        let suite = "MacPower.MobileRingLayout.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = AppSettings(defaults: defaults)
+        let phone = MobileBatteryDevice(id: "phone", kind: .phone, name: "iPhone 15 Pro", percent: 80, isCharging: true)
+        let watch = MobileBatteryDevice(id: "watch", kind: .watch, name: "Watch", percent: 40, isCharging: false)
+        settings.adoptMobileDevices([phone, watch])
+        let saved = settings.ringRows.flatMap { $0.compactMap(\.mobileID) }
+        XCTAssertEqual(saved, ["phone", "watch"])
+        settings.removeMobileRing(id: "phone")
+        settings.adoptMobileDevices([phone, watch])
+        XCTAssertFalse(settings.ringRows.flatMap { $0 }.contains { $0.mobileID == "phone" })
+        XCTAssertTrue(settings.mobileRings.first { $0.id == "phone" }?.hidden == true)
+        let shown = settings.displayedRingRows(seen: [], mobile: [phone, watch])
+        XCTAssertEqual(shown.flatMap { $0.compactMap(\.mobileID) }, ["watch"])
+        settings.showMobileRing(id: "phone", inRow: 0)
+        XCTAssertTrue(settings.ringRows.flatMap { $0 }.contains { $0.mobileID == "phone" })
+        let again = AppSettings(defaults: defaults)
+        XCTAssertTrue(again.mobileRings.contains { $0.id == "watch" && !$0.hidden })
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testDisconnectedPhoneStaysInSettingsButLeavesThePanel() {
+        let suite = "MacPower.MobileRingHidden.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = AppSettings(defaults: defaults)
+        let phone = MobileBatteryDevice(id: "phone", kind: .phone, name: "iPhone", percent: 10, isCharging: false)
+        settings.adoptMobileDevices([phone])
+        XCTAssertTrue(settings.ringRows.flatMap { $0 }.contains { $0.mobileID == "phone" })
+        let drawn = settings.displayedRingRows(seen: [], mobile: [])
+        XCTAssertFalse(drawn.flatMap { $0 }.contains { $0.mobileID == "phone" })
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testPhoneDisplayNameStaysWhenTheDeviceNameChanges() {
+        let suite = "MacPower.PhoneDisplayName.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = AppSettings(defaults: defaults)
+        let phone = MobileBatteryDevice(id: "phone", kind: .phone, name: "王邵言’s iPhone 15 Pro", percent: 80, isCharging: false)
+        settings.adoptMobileDevices([phone])
+        settings.setMobileDisplayName(id: "phone", name: "  主力机  ")
+        XCTAssertEqual(settings.mobileRings[0].displayName, "主力机")
+        var renamed = phone
+        renamed.name = "王邵言’s iPhone"
+        settings.adoptMobileDevices([renamed])
+        XCTAssertEqual(settings.mobileRings[0].name, "王邵言’s iPhone")
+        XCTAssertEqual(settings.mobileRings[0].displayName, "主力机")
+        settings.setMobileDisplayName(id: "phone", name: " ")
+        XCTAssertEqual(settings.mobileRings[0].displayName, "王邵言’s iPhone")
+        let again = AppSettings(defaults: defaults)
+        XCTAssertNil(again.mobileRings[0].customName)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testBluetoothDisplayNameFallsBackAndSurvivesARenameFromTheDevice() {
+        let suite = "MacPower.BluetoothDisplayName.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = AppSettings(defaults: defaults)
+        let seen = BluetoothSeenDevice(address: "aa:bb", name: "AirPods Pro", connected: true, levels: [.single: 80])
+        settings.addBluetoothDevice(seen)
+        let address = settings.bluetoothRingDevices[0].address
+        XCTAssertEqual(settings.bluetoothRingDevices[0].displayName, "AirPods Pro")
+        settings.setBluetoothDisplayName(address: address, name: "  通勤耳机  ")
+        XCTAssertEqual(settings.bluetoothRingDevices[0].displayName, "通勤耳机")
+        settings.refreshBluetoothNames(from: [
+            BluetoothSeenDevice(address: address, name: "AirPods Pro 2", connected: true, levels: [.single: 70])
+        ])
+        XCTAssertEqual(settings.bluetoothRingDevices[0].name, "AirPods Pro 2")
+        XCTAssertEqual(settings.bluetoothRingDevices[0].displayName, "通勤耳机")
+        settings.setBluetoothDisplayName(address: address, name: "   ")
+        XCTAssertEqual(settings.bluetoothRingDevices[0].displayName, "AirPods Pro 2")
+        let again = AppSettings(defaults: defaults)
+        XCTAssertEqual(again.bluetoothRingDevices[0].displayName, "AirPods Pro 2")
+        defaults.removePersistentDomain(forName: suite)
+    }
+
     func testPhoneStaysForAMinuteAfterItDropsOut() {
         let phone = MobileBatteryDevice(id: "p", kind: .phone, name: "iPhone", percent: 80, isCharging: true)
         var seenAt: [String: Date] = [:]
@@ -197,5 +277,63 @@ final class MobileBatteryTests: XCTestCase {
             .hidden
         )
         XCTAssertTrue(devices[0].showsChargeBolt)
+    }
+
+    func testCaptionLayoutDefaultsToTwoLinesAndKeepsAOneLineChoice() {
+        let suite = "MacPower.CaptionLayout.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = AppSettings(defaults: defaults)
+        let key = AppSettings.captionLayoutKey(slot: .battery)
+        XCTAssertEqual(settings.captionLayout(key: key), .stacked)
+        settings.setCaptionLayout(.inline, key: key)
+        XCTAssertEqual(settings.captionLayout(key: key), .inline)
+        let again = AppSettings(defaults: defaults)
+        XCTAssertEqual(again.captionLayout(key: key), .inline)
+        again.setCaptionLayout(.stacked, key: key)
+        XCTAssertEqual(AppSettings(defaults: defaults).captionLayout(key: key), .stacked)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testCaptionTextUsesOneLineOrNameThenValue() {
+        let stacked = RingCaptionPresentation.make(
+            layout: .stacked,
+            name: "电量",
+            value: "100%",
+            inline: "电量：100%"
+        )
+        XCTAssertEqual(stacked.title, "电量")
+        XCTAssertEqual(stacked.caption, "100%")
+
+        let inline = RingCaptionPresentation.make(
+            layout: .inline,
+            name: "电量",
+            value: "100%",
+            inline: "电量：100%"
+        )
+        XCTAssertNil(inline.title)
+        XCTAssertEqual(inline.caption, "电量：100%")
+
+        let unnamed = RingCaptionPresentation.make(
+            layout: .stacked,
+            name: "  ",
+            value: "12",
+            inline: "：12"
+        )
+        XCTAssertNil(unnamed.title)
+        XCTAssertEqual(unnamed.caption, "12")
+
+        XCTAssertEqual(
+            Localization.string("settings.rings.captionLayout.inline", language: .simplifiedChinese),
+            "一行：条目：数字"
+        )
+        XCTAssertEqual(
+            Localization.string("settings.rings.captionLayout.stacked", language: .simplifiedChinese),
+            "两行：第一行条目，第二行数字"
+        )
+        XCTAssertEqual(
+            Localization.string("ring.caption.inline %@ %@", language: .simplifiedChinese, "电量", "100%"),
+            "电量：100%"
+        )
     }
 }
