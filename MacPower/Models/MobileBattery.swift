@@ -178,9 +178,26 @@ enum MobileBatteryParser {
     }
 }
 
+enum MobileBatterySchedule {
+    static let activeInterval: TimeInterval = 15
+    static let backgroundInterval: TimeInterval = 300
+
+    /// Poll quickly while the panel or settings is open, and keep a slower
+    /// background refresh while rings are shown so phones and watches are
+    /// already present the moment the panel opens.
+    static func interval(
+        popoverOpen: Bool,
+        settingsOpen: Bool,
+        ringsShown: Bool
+    ) -> TimeInterval? {
+        if popoverOpen || settingsOpen { return activeInterval }
+        return ringsShown ? backgroundInterval : nil
+    }
+}
+
 enum MobileBatteryHold {
-    /// iPhone and Apple Watch stay on the board for a minute after a reading drops out.
-    static let grace: TimeInterval = 60
+    /// Keep iPhone and Apple Watch for 10 minutes across brief Wi-Fi/sleep misses between 5-minute background polls.
+    static let grace: TimeInterval = 600
 
     static func apply(
         latest: [MobileBatteryDevice],

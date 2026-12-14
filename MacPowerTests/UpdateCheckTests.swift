@@ -538,6 +538,71 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertNil(charging["80:C3:BA:4A:92:9D"])
     }
 
+    func testPowerSourceFillsHeadsetBatteryWhenBluetoothDropsIt() {
+        let headsetSource: NSDictionary = [
+            "Name": "王邵言’s MOMENTUM 4",
+            "Part Identifier": "Single",
+            "Is Present": true,
+            "Current Capacity": 70,
+            "Max Capacity": 100,
+            "Is Charging": false,
+            "Power Source State": "Battery Power",
+        ]
+        let absentSource: NSDictionary = [
+            "Name": "Away Headset",
+            "Part Identifier": "Single",
+            "Is Present": false,
+            "Current Capacity": 55,
+            "Max Capacity": 100,
+            "Is Charging": false,
+        ]
+        let devices = [
+            BluetoothSeenDevice(
+                address: "80:C3:BA:4A:92:9D",
+                name: "王邵言's MOMENTUM 4",
+                connected: false,
+                levels: [:]
+            ),
+            BluetoothSeenDevice(
+                address: "11:22:33:44:55:66",
+                name: "Away Headset",
+                connected: false,
+                levels: [:]
+            ),
+        ]
+        let updated = BluetoothBatteryReader.applyingPowerSources(
+            devices,
+            sources: [headsetSource, absentSource]
+        )
+        XCTAssertEqual(updated[0].levels[.single], 70)
+        XCTAssertFalse(updated[0].charging.contains(.single))
+        XCTAssertTrue(updated[1].levels.isEmpty)
+    }
+
+    func testPowerSourceUpdatesLiveLevelAndChargingTogether() {
+        let chargingHeadset: NSDictionary = [
+            "Name": "王邵言’s MOMENTUM 4",
+            "Part Identifier": "Single",
+            "Is Present": 1,
+            "Current Capacity": 84,
+            "Max Capacity": 100,
+            "Is Charging": 1,
+            "Power Source State": "AC Power",
+        ]
+        let device = BluetoothSeenDevice(
+            address: "80:C3:BA:4A:92:9D",
+            name: "王邵言’s MOMENTUM 4",
+            connected: true,
+            levels: [.single: 70]
+        )
+        let updated = BluetoothBatteryReader.applyingPowerSources(
+            [device],
+            sources: [chargingHeadset]
+        )
+        XCTAssertEqual(updated[0].levels[.single], 84)
+        XCTAssertTrue(updated[0].charging.contains(.single))
+    }
+
     func testApplyingAccessoryChargingMergesOntoProfilerDevice() {
         let device = BluetoothSeenDevice(
             address: "48:35:AB:56:64:1C",

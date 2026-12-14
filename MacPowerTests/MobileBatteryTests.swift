@@ -188,16 +188,45 @@ final class MobileBatteryTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
     }
 
-    func testPhoneStaysForAMinuteAfterItDropsOut() {
+    func testPhoneStaysAcrossBriefDropoutsAndClearsAfterGrace() {
         let phone = MobileBatteryDevice(id: "p", kind: .phone, name: "iPhone", percent: 80, isCharging: true)
         var seenAt: [String: Date] = [:]
         let now = Date()
         let first = MobileBatteryHold.apply(latest: [phone], previous: [], seenAt: &seenAt, now: now)
         XCTAssertEqual(first.map(\.id), ["p"])
-        let held = MobileBatteryHold.apply(latest: [], previous: first, seenAt: &seenAt, now: now.addingTimeInterval(50))
+        let held = MobileBatteryHold.apply(
+            latest: [],
+            previous: first,
+            seenAt: &seenAt,
+            now: now.addingTimeInterval(MobileBatteryHold.grace - 10)
+        )
         XCTAssertEqual(held.map(\.id), ["p"])
-        let gone = MobileBatteryHold.apply(latest: [], previous: held, seenAt: &seenAt, now: now.addingTimeInterval(70))
+        let gone = MobileBatteryHold.apply(
+            latest: [],
+            previous: held,
+            seenAt: &seenAt,
+            now: now.addingTimeInterval(MobileBatteryHold.grace + 10)
+        )
         XCTAssertTrue(gone.isEmpty)
+    }
+
+    func testMobileBatteryScheduleKeepsBackgroundRefreshWhileRingsAreShown() {
+        XCTAssertEqual(
+            MobileBatterySchedule.interval(popoverOpen: true, settingsOpen: false, ringsShown: true),
+            MobileBatterySchedule.activeInterval
+        )
+        XCTAssertEqual(
+            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: true, ringsShown: false),
+            MobileBatterySchedule.activeInterval
+        )
+        XCTAssertEqual(
+            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: false, ringsShown: true),
+            300
+        )
+        XCTAssertNil(
+            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: false, ringsShown: false)
+        )
+        XCTAssertEqual(MobileBatteryHold.grace, 600)
     }
 
     func testChargeBoltUsesSeparateStylesBelowAndAtFull() {
