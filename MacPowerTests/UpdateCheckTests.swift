@@ -630,6 +630,49 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertFalse(devices[0].charging.contains(.box))
     }
 
+    func testAwayHeadsetLeavesTheRingRightAway() {
+        var memory: [String: BluetoothLevelMemory] = [:]
+        let now = Date()
+        let present = BluetoothSeenDevice(
+            address: "80:C3:BA:4A:92:9D",
+            name: "MOMENTUM 4",
+            connected: true,
+            levels: [.single: 70]
+        )
+        let first = BluetoothLevelHold.apply(&memory, to: [present], now: now)
+        XCTAssertEqual(first[0].levels[.single], 70)
+        // The headset went away: the scan lists it as disconnected with no battery.
+        let away = BluetoothSeenDevice(
+            address: "80:C3:BA:4A:92:9D",
+            name: "MOMENTUM 4",
+            connected: false,
+            levels: [:]
+        )
+        let afterAway = BluetoothLevelHold.apply(&memory, to: [away], now: now.addingTimeInterval(3))
+        XCTAssertTrue(afterAway[0].levels.isEmpty)
+    }
+
+    func testListedDisconnectedAccessoryKeepsItsReadingForAShortMiss() {
+        var memory: [String: BluetoothLevelMemory] = [:]
+        let now = Date()
+        // A closed AirPods case is not a classic connection, but it reports a battery.
+        let caseNearby = BluetoothSeenDevice(
+            address: "48:35:AB:56:64:1C",
+            name: "AirPods",
+            connected: false,
+            levels: [.left: 90, .box: 60]
+        )
+        _ = BluetoothLevelHold.apply(&memory, to: [caseNearby], now: now)
+        let emptySample = BluetoothSeenDevice(
+            address: "48:35:AB:56:64:1C",
+            name: "AirPods",
+            connected: false,
+            levels: [:]
+        )
+        let held = BluetoothLevelHold.apply(&memory, to: [emptySample], now: now.addingTimeInterval(20))
+        XCTAssertEqual(held[0].levels[.left], 90)
+    }
+
     func testNearbyCaseKeepsBatteryAcrossOneEmptySample() {
         var memory: [String: BluetoothLevelMemory] = [:]
         let now = Date()
