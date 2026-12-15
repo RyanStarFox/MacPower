@@ -8,11 +8,13 @@ struct BluetoothLevelMemory: Equatable, Sendable {
     var levels: [BluetoothBatteryPart: Int]
     var charging: Set<BluetoothBatteryPart>
     var at: Date
+    /// Whether the accessory was on a live link when this reading was taken.
+    var connected: Bool = false
 }
 
 enum BluetoothLevelHold {
-    /// Headphones, keyboards, and other nearby accessories sometimes omit a battery for one sample.
-    /// Keep the last reading for a minute before the ring disappears.
+    /// Nearby accessories sometimes omit a battery for one sample. Keep the last
+    /// reading briefly, but drop it the moment a live link goes away.
     static let grace: TimeInterval = 60
 
     static func apply(
@@ -25,10 +27,22 @@ enum BluetoothLevelHold {
         return devices.map { device in
             var copy = device
             if !copy.levels.isEmpty {
-                memory[copy.address] = BluetoothLevelMemory(levels: copy.levels, charging: copy.charging, at: now)
+                memory[copy.address] = BluetoothLevelMemory(
+                    levels: copy.levels,
+                    charging: copy.charging,
+                    at: now,
+                    connected: copy.connected
+                )
                 return copy
             }
-            guard let kept = memory[copy.address], now.timeIntervalSince(kept.at) < grace else {
+            guard let kept = memory[copy.address] else { return copy }
+            // The headset was on a link and is now reported as disconnected:
+            // it left, so its last percent must not stay on the ring.
+            if kept.connected, !device.connected {
+                memory.removeValue(forKey: copy.address)
+                return copy
+            }
+            guard now.timeIntervalSince(kept.at) < grace else {
                 memory.removeValue(forKey: copy.address)
                 return copy
             }
