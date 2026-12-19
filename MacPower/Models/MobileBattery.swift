@@ -180,24 +180,34 @@ enum MobileBatteryParser {
 
 enum MobileBatterySchedule {
     static let activeInterval: TimeInterval = 15
-    static let backgroundInterval: TimeInterval = 300
+    static let backgroundInterval: TimeInterval = 15 * 60
 
-    /// Poll quickly while the panel or settings is open, and keep a slower
-    /// background refresh while rings are shown so phones and watches are
-    /// already present the moment the panel opens.
-    static func interval(
-        popoverOpen: Bool,
-        settingsOpen: Bool,
-        ringsShown: Bool
-    ) -> TimeInterval? {
+    /// Fast while the panel or settings is open. Closed, ask every 15 minutes
+    /// so the last reading is not hours old. Opening asks immediately.
+    static func interval(popoverOpen: Bool, settingsOpen: Bool) -> TimeInterval {
         if popoverOpen || settingsOpen { return activeInterval }
-        return ringsShown ? backgroundInterval : nil
+        return backgroundInterval
+    }
+}
+
+enum MobileBatteryIdentity {
+    /// Names change rarely. Ask again at most once an hour.
+    static let nameInterval: TimeInterval = 3600
+
+    static func readNames(lastRead: Date?, now: Date) -> Bool {
+        guard let lastRead else { return true }
+        return now.timeIntervalSince(lastRead) >= nameInterval
+    }
+
+    /// The model does not change while the app is running. Read it on the first successful pass.
+    static func readModels(alreadyRead: Bool) -> Bool {
+        !alreadyRead
     }
 }
 
 enum MobileBatteryHold {
-    /// Keep iPhone and Apple Watch for 10 minutes across brief Wi-Fi/sleep misses between 5-minute background polls.
-    static let grace: TimeInterval = 600
+    /// Keep the last reading across one missed 15-minute background poll.
+    static let grace: TimeInterval = 20 * 60
 
     static func apply(
         latest: [MobileBatteryDevice],

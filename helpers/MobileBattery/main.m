@@ -6,9 +6,12 @@
 #include <usbmuxd.h>
 #include <dlfcn.h>
 #include <stdlib.h>
+#include <string.h>
 
 static const NSInteger kMaximumPhones = 8;
 static const NSInteger kMaximumWatches = 8;
+static BOOL gReadNames = NO;
+static BOOL gReadModels = NO;
 
 static NSString *StringFromPlist(plist_t node) {
     if (!node || plist_get_node_type(node) != PLIST_STRING) return nil;
@@ -180,14 +183,19 @@ static void ReadWatch(idevice_t device, lockdownd_client_t lockdown, NSString *p
     plist_free(percentNode);
     if (!percent) return;
 
-    plist_t nameNode = CompanionValue(device, lockdown, watchID, "DeviceName");
-    NSString *name = StringFromPlist(UnwrappedValue(nameNode, "DeviceName"));
-    plist_free(nameNode);
-    plist_t typeNode = CompanionValue(device, lockdown, watchID, "ProductType");
-    NSString *productType = StringFromPlist(UnwrappedValue(typeNode, "ProductType"));
-    plist_free(typeNode);
+    NSString *name = nil;
+    if (gReadNames) {
+        plist_t nameNode = CompanionValue(device, lockdown, watchID, "DeviceName");
+        name = StringFromPlist(UnwrappedValue(nameNode, "DeviceName"));
+        plist_free(nameNode);
+    }
     NSString *kind = @"watch";
-    if (productType.length > 0) kind = MobileKind(nil, productType) ?: @"device";
+    if (gReadModels) {
+        plist_t typeNode = CompanionValue(device, lockdown, watchID, "ProductType");
+        NSString *productType = StringFromPlist(UnwrappedValue(typeNode, "ProductType"));
+        plist_free(typeNode);
+        if (productType.length > 0) kind = MobileKind(nil, productType) ?: @"device";
+    }
 
     plist_t chargingNode = CompanionValue(device, lockdown, watchID, "BatteryIsCharging");
     NSNumber *charging = BoolFromPlist(UnwrappedValue(chargingNode, "BatteryIsCharging"));
@@ -250,16 +258,20 @@ static void ReadPhone(NSString *udid, enum idevice_connection_type connection, N
     deviceClass = StringFromPlist(classNode);
     plist_free(classNode);
     classNode = NULL;
-    modelNode = LockdownValue(lockdown, NULL, "ProductType");
-    productType = StringFromPlist(modelNode);
-    plist_free(modelNode);
-    modelNode = NULL;
+    if (gReadModels) {
+        modelNode = LockdownValue(lockdown, NULL, "ProductType");
+        productType = StringFromPlist(modelNode);
+        plist_free(modelNode);
+        modelNode = NULL;
+    }
     kind = MobileKind(deviceClass, productType);
 
-    nameNode = LockdownValue(lockdown, NULL, "DeviceName");
-    name = StringFromPlist(nameNode);
-    plist_free(nameNode);
-    nameNode = NULL;
+    if (gReadNames) {
+        nameNode = LockdownValue(lockdown, NULL, "DeviceName");
+        name = StringFromPlist(nameNode);
+        plist_free(nameNode);
+        nameNode = NULL;
+    }
     percentNode = LockdownValue(lockdown, "com.apple.mobile.battery", "BatteryCurrentCapacity");
     percent = PercentFromPlist(percentNode);
     plist_free(percentNode);
@@ -372,9 +384,9 @@ static void RemoteNote(RemoteNotificationInfo *info, void *context) {
     if (connected != 0) return;
     if (gRemoteValidate) gRemoteValidate(info->device);
     int session = gRemoteStart(info->device);
-    CFTypeRef nameRaw = RemoteValue(info->device, NULL, CFSTR("DeviceName"));
+    CFTypeRef nameRaw = gReadNames ? RemoteValue(info->device, NULL, CFSTR("DeviceName")) : NULL;
     CFTypeRef classRaw = RemoteValue(info->device, NULL, CFSTR("DeviceClass"));
-    CFTypeRef typeRaw = RemoteValue(info->device, NULL, CFSTR("ProductType"));
+    CFTypeRef typeRaw = gReadModels ? RemoteValue(info->device, NULL, CFSTR("ProductType")) : NULL;
     CFTypeRef idRaw = RemoteValue(info->device, NULL, CFSTR("UniqueDeviceID"));
     CFTypeRef percentRaw = RemoteValue(info->device, CFSTR("com.apple.mobile.battery"), CFSTR("BatteryCurrentCapacity"));
     CFTypeRef chargingRaw = RemoteValue(info->device, CFSTR("com.apple.mobile.battery"), CFSTR("BatteryIsCharging"));
@@ -458,8 +470,12 @@ static NSArray<NSDictionary *> *CollectRemoteDevices(void) {
     return found;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     @autoreleasepool {
+        for (int index = 1; index < argc; index++) {
+            if (strcmp(argv[index], "--names") == 0) gReadNames = YES;
+            if (strcmp(argv[index], "--models") == 0) gReadModels = YES;
+        }
         idevice_info_t *listed = NULL;
         int count = 0;
         NSMutableDictionary<NSString *, NSNumber *> *routes = [NSMutableDictionary dictionary];

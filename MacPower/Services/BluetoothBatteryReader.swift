@@ -4,6 +4,17 @@ import Foundation
 import IOBluetooth
 import IOKit.ps
 
+enum BluetoothBatterySchedule {
+    static let activeInterval: TimeInterval = 2
+    static let backgroundInterval: TimeInterval = 15 * 60
+
+    /// Fast while the panel, settings, or device picker is open. Closed, ask every 15 minutes.
+    static func interval(popoverOpen: Bool, settingsOpen: Bool, pickerOpen: Bool) -> TimeInterval {
+        if popoverOpen || settingsOpen || pickerOpen { return activeInterval }
+        return backgroundInterval
+    }
+}
+
 struct BluetoothLevelMemory: Equatable, Sendable {
     var levels: [BluetoothBatteryPart: Int]
     var charging: Set<BluetoothBatteryPart>

@@ -617,6 +617,25 @@ final class LoginLaunchTests: XCTestCase {
         XCTAssertTrue(merged[0].charging.contains(.box))
     }
 
+    func testBluetoothScheduleSlowsToFifteenMinutesWhenClosed() {
+        XCTAssertEqual(
+            BluetoothBatterySchedule.interval(popoverOpen: true, settingsOpen: false, pickerOpen: false),
+            2
+        )
+        XCTAssertEqual(
+            BluetoothBatterySchedule.interval(popoverOpen: false, settingsOpen: true, pickerOpen: false),
+            2
+        )
+        XCTAssertEqual(
+            BluetoothBatterySchedule.interval(popoverOpen: false, settingsOpen: false, pickerOpen: true),
+            2
+        )
+        XCTAssertEqual(
+            BluetoothBatterySchedule.interval(popoverOpen: false, settingsOpen: false, pickerOpen: false),
+            15 * 60
+        )
+    }
+
     func testProfilerMarksChargingParts() {
         let json = """
         {"SPBluetoothDataType":[{"device_connected":[{"Pods":{"device_address":"AA-BB","device_batteryLevelLeft":"80% (Charging)","device_batteryLevelRight":"70%","device_batteryLevelCase":"10% Not Charging"}}]}]}
