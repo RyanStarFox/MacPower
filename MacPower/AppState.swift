@@ -148,9 +148,9 @@ final class AppState {
         }
         syncTopAppSampling()
         syncLocalIP(fetchPublic: false)
-        syncBluetoothMonitoring()
         syncCommandMonitoring()
         if !Self.isRunningTests {
+            syncBluetoothMonitoring()
             syncMobileMonitoring()
         }
     }
@@ -200,6 +200,7 @@ final class AppState {
     /// `system_profiler` and the accessory charging scan are slower, so they
     /// run beside that loop and never hold the percent back.
     func syncBluetoothMonitoring() {
+        guard !Self.isRunningTests else { return }
         let interval = BluetoothBatterySchedule.interval(
             popoverOpen: isPopoverOpen,
             settingsOpen: settingsWindowOpen,
@@ -245,6 +246,7 @@ final class AppState {
     /// Every 15s while the panel or settings is open, and every 15 minutes while
     /// both are closed. Opening asks immediately.
     func syncMobileMonitoring() {
+        guard !Self.isRunningTests else { return }
         let interval = MobileBatterySchedule.interval(
             popoverOpen: isPopoverOpen,
             settingsOpen: settingsWindowOpen
