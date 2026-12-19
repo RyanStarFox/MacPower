@@ -210,23 +210,29 @@ final class MobileBatteryTests: XCTestCase {
         XCTAssertTrue(gone.isEmpty)
     }
 
-    func testMobileBatteryScheduleKeepsBackgroundRefreshWhileRingsAreShown() {
+    func testMobileBatteryScheduleSlowsToFifteenMinutesWhenClosed() {
         XCTAssertEqual(
-            MobileBatterySchedule.interval(popoverOpen: true, settingsOpen: false, ringsShown: true),
+            MobileBatterySchedule.interval(popoverOpen: true, settingsOpen: false),
             MobileBatterySchedule.activeInterval
         )
         XCTAssertEqual(
-            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: true, ringsShown: false),
+            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: true),
             MobileBatterySchedule.activeInterval
         )
         XCTAssertEqual(
-            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: false, ringsShown: true),
-            300
+            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: false),
+            15 * 60
         )
-        XCTAssertNil(
-            MobileBatterySchedule.interval(popoverOpen: false, settingsOpen: false, ringsShown: false)
-        )
-        XCTAssertEqual(MobileBatteryHold.grace, 600)
+        XCTAssertEqual(MobileBatteryHold.grace, 20 * 60)
+    }
+
+    func testNamesRefreshHourlyAndModelsAreReadOnce() {
+        let now = Date()
+        XCTAssertTrue(MobileBatteryIdentity.readNames(lastRead: nil, now: now))
+        XCTAssertFalse(MobileBatteryIdentity.readNames(lastRead: now.addingTimeInterval(-3599), now: now))
+        XCTAssertTrue(MobileBatteryIdentity.readNames(lastRead: now.addingTimeInterval(-3600), now: now))
+        XCTAssertTrue(MobileBatteryIdentity.readModels(alreadyRead: false))
+        XCTAssertFalse(MobileBatteryIdentity.readModels(alreadyRead: true))
     }
 
     func testChargeBoltUsesSeparateStylesBelowAndAtFull() {

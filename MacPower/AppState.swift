@@ -68,6 +68,7 @@ final class AppState {
     @ObservationIgnored
     private var updateCheckLoop: Task<Void, Never>?
     @ObservationIgnored private var bluetoothTask: Task<Void, Never>?
+    @ObservationIgnored private var bluetoothPollInterval: TimeInterval?
     @ObservationIgnored private var bluetoothSlowTask: Task<Void, Never>?
     @ObservationIgnored private var bluetoothSlowGeneration = 0
     /// Cancelled when the panel closes, so a late tick does not scan in the background.
@@ -194,26 +195,31 @@ final class AppState {
         }
     }
 
-    /// Headset percents come from IOBluetooth and refresh every 2 seconds while
-    /// the panel or device picker is open. `system_profiler` and the accessory
-    /// charging scan are slower, so they run beside that loop and never hold
-    /// the percent back.
+    /// Headset percents refresh every 2 seconds while the panel, settings, or
+    /// device picker is open. With those closed, ask every 15 minutes.
+    /// `system_profiler` and the accessory charging scan are slower, so they
+    /// run beside that loop and never hold the percent back.
     func syncBluetoothMonitoring() {
-        let needed = bluetoothScanWanted || isPopoverOpen
-        if needed {
-            guard bluetoothTask == nil else { return }
-            bluetoothTask = Task { [weak self] in
-                while !Task.isCancelled {
-                    await self?.refreshBluetoothNow()
-                    try? await Task.sleep(nanoseconds: 2_000_000_000)
-                }
-            }
-        } else {
-            bluetoothTask?.cancel()
-            bluetoothTask = nil
+        let interval = BluetoothBatterySchedule.interval(
+            popoverOpen: isPopoverOpen,
+            settingsOpen: settingsWindowOpen,
+            pickerOpen: bluetoothScanWanted
+        )
+        guard interval != bluetoothPollInterval || bluetoothTask == nil else { return }
+        bluetoothTask?.cancel()
+        bluetoothTask = nil
+        bluetoothPollInterval = interval
+        if interval > BluetoothBatterySchedule.activeInterval {
             bluetoothSlowGeneration += 1
             bluetoothSlowTask?.cancel()
             bluetoothSlowTask = nil
+        }
+        let nanos = UInt64(interval * 1_000_000_000)
+        bluetoothTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.refreshBluetoothNow()
+                try? await Task.sleep(nanoseconds: nanos)
+            }
         }
     }
 
@@ -236,29 +242,19 @@ final class AppState {
         }
     }
 
-    /// Active polling runs every 15s while the panel or settings is open.
-    /// Background polling keeps readings warm every 5 minutes while rings are enabled,
-    /// so iPhone and Apple Watch are already ready the moment the panel opens.
+    /// Every 15s while the panel or settings is open, and every 15 minutes while
+    /// both are closed. Opening asks immediately.
     func syncMobileMonitoring() {
         let interval = MobileBatterySchedule.interval(
             popoverOpen: isPopoverOpen,
-            settingsOpen: settingsWindowOpen,
-            ringsShown: settings.showStatusRings
+            settingsOpen: settingsWindowOpen
         )
-        guard interval != mobilePollInterval || (interval != nil && mobileTask == nil) else { return }
+        guard interval != mobilePollInterval || mobileTask == nil else { return }
         mobileTask?.cancel()
         mobileTask = nil
         mobilePollInterval = interval
-        guard let interval else { return }
         let nanos = UInt64(interval * 1_000_000_000)
         mobileTask = Task { [weak self] in
-            if let self {
-                let elapsed = Date().timeIntervalSince(self.mobileLastRefreshedAt)
-                if elapsed < interval {
-                    let wait = UInt64(max(0, interval - elapsed) * 1_000_000_000)
-                    try? await Task.sleep(nanoseconds: wait)
-                }
-            }
             while !Task.isCancelled {
                 await self?.refreshMobileNow()
                 try? await Task.sleep(nanoseconds: nanos)
@@ -300,7 +296,9 @@ final class AppState {
     }
 
     func refreshBluetoothNow() async {
-        offerBluetoothAccessIfNeeded()
+        if isPopoverOpen || settingsWindowOpen || bluetoothScanWanted {
+            offerBluetoothAccessIfNeeded()
+        }
         refreshPermissionStatus()
         publishBluetooth(live: BluetoothBatteryReader.liveDevices())
         startBluetoothSlowRefreshIfNeeded()
@@ -919,6 +917,7 @@ final class AppState {
         if let settingsWindow {
             settingsWindowOpen = true
             syncMobileMonitoring()
+            syncBluetoothMonitoring()
             settingsWindow.makeKeyAndOrderFront(nil)
             settingsWindow.orderFrontRegardless()
             settingsWindow.styleSettingsChrome()
@@ -972,6 +971,7 @@ final class AppState {
         settingsWindow = window
         settingsWindowOpen = true
         syncMobileMonitoring()
+        syncBluetoothMonitoring()
         observeSettingsWindowClose(window)
     }
 
@@ -993,6 +993,7 @@ final class AppState {
     private func handleSettingsWindowClosed() {
         settingsWindowOpen = false
         syncMobileMonitoring()
+        syncBluetoothMonitoring()
         // Return to menu-bar-only once settings is gone.
         NSApp.setActivationPolicy(.accessory)
     }
