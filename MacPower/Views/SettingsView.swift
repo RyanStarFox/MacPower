@@ -1165,6 +1165,15 @@ struct SettingsView: View {
                 tutorialNote(title: "settings.rings.layout", "tutorial.rings.rows")
                 tutorialNote(title: "settings.rings.bluetooth", "tutorial.rings.bluetooth")
                 tutorialNote(title: "settings.rings.appleDevices", "tutorial.rings.appleDevices")
+                Image("FinderWiFiExample")
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                    }
+                    .accessibilityHidden(true)
                 tutorialNote(title: "settings.rings.chargeBadge", "tutorial.rings.chargeBadge")
                 tutorialNote(title: "settings.icon.tint.preset", "tutorial.rings.colors")
                 tutorialNote(title: "settings.rings.scale", "tutorial.rings.scale")
