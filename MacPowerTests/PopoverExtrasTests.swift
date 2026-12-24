@@ -1045,4 +1045,21 @@ final class PopoverExtrasTests: XCTestCase {
         XCTAssertNotNil(live?["en0"])
         XCTAssertNil(live?["lo0"])
     }
+
+    func testMenuBarBottomUsesVisibleFrameWhenTheMenuBarIsExcluded() {
+        let frame = NSRect(x: 0, y: 0, width: 1512, height: 982)
+        let visible = NSRect(x: 0, y: 0, width: 1512, height: 949)
+        XCTAssertEqual(
+            StatusItemController.menuBarBottom(frame: frame, visibleFrame: visible, measuredMenuBarHeight: 30),
+            949
+        )
+    }
+
+    func testMenuBarBottomMeasuresASecondaryDisplayThatReportsTheFullFrame() {
+        let frame = NSRect(x: 0, y: 982, width: 1504, height: 940)
+        XCTAssertEqual(
+            StatusItemController.menuBarBottom(frame: frame, visibleFrame: frame, measuredMenuBarHeight: 30),
+            1892
+        )
+    }
 }

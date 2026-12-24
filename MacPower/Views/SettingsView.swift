@@ -2081,6 +2081,7 @@ struct SettingsView: View {
         }
         .id(pane)
         .formStyle(.grouped)
+        .coordinateSpace(name: SettingsReorder.space)
         .scrollContentBackground(.hidden)
         .modifier(SettingsBottomScrollMargin())
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
@@ -3650,11 +3651,7 @@ struct SettingsView: View {
                 .font(.subheadline)
             }
         }
-        .onDrop(of: [.plainText], delegate: RingItemRowDropDelegate(
-            row: rowIndex,
-            drag: ringItemDrag,
-            move: { id, row in appState.settings.moveRingItem(id: id, toEndOfRow: row) }
-        ))
+        .modifier(ReorderFrameReporter(id: SettingsReorder.ringRowEnd(rowIndex), drag: ringItemDrag))
     }
 
     @ViewBuilder
@@ -3669,11 +3666,7 @@ struct SettingsView: View {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(Color.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                 }
-                .onDrop(of: [.plainText], delegate: RingItemRowDropDelegate(
-                    row: rowIndex,
-                    drag: ringItemDrag,
-                    move: { id, row in appState.settings.moveRingItem(id: id, toEndOfRow: row) }
-                ))
+                .modifier(ReorderFrameReporter(id: SettingsReorder.ringRowEnd(rowIndex), drag: ringItemDrag))
         }
         ForEach(shown) { item in
             ringShownRow(item, rowIndex: rowIndex)
@@ -3685,16 +3678,11 @@ struct SettingsView: View {
         let splitColors = parts.count > 1
         return VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 8) {
-            Image(systemName: "line.3.horizontal")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .frame(width: 22, height: 22)
-                .contentShape(Rectangle())
-                .onDrag {
-                    ringItemDrag.itemID = item.id
-                    return NSItemProvider(object: item.id as NSString)
-                }
-                .help(Localization.string("settings.rings.dragHint", language: appState.settings.language))
+            reorderHandle(help: Localization.string("settings.rings.dragHint", language: appState.settings.language)) {
+                ringDragChanged(item.id, $0)
+            } onEnded: {
+                finishRingDrag()
+            }
             ringItemIcon(item)
             VStack(alignment: .leading, spacing: 1) {
                 Text(ringItemTitle(item))
@@ -3770,11 +3758,7 @@ struct SettingsView: View {
         }
         }
         .contentShape(Rectangle())
-        .onDrop(of: [.plainText], delegate: RingItemDropDelegate(
-            itemID: item.id,
-            drag: ringItemDrag,
-            move: { id, target in appState.settings.moveRingItem(id: id, to: target) }
-        ))
+        .modifier(ReorderFollowModifier(id: item.id, drag: ringItemDrag))
     }
 
     private func chargeBadgeEditor(key: String, partTitle: String?) -> some View {
@@ -5136,24 +5120,26 @@ struct SettingsView: View {
         let entry = PopoverEntry.block(block)
         let icon = popoverBlockIcon(block)
         return HStack(spacing: 8) {
-            popoverDragHandle {
-                popoverDrag.entry = entry
-                return NSItemProvider(object: entry.rawValue as NSString)
+            reorderHandle(help: Localization.string("settings.popover.order.footer", language: appState.settings.language)) {
+                popoverDragChanged(entry, $0)
+            } onEnded: {
+                finishPopoverDrag()
             }
             SettingsSidebarIcon(glyph: icon.glyph, palette: icon.palette, size: 22)
             Toggle(LocalizedStringKey(block.localizationKey), isOn: popoverVisibilityBinding(block))
                 .disabled(appState.settings.isSoleVisiblePopoverBlock(block))
         }
-        .onDrop(of: [.plainText], delegate: popoverDropDelegate(for: entry))
+        .modifier(ReorderFollowModifier(id: entry.id, drag: popoverDrag))
     }
 
 
     private func popoverDividerRow(_ id: UUID) -> some View {
         let entry = PopoverEntry.divider(id)
         return HStack(spacing: 8) {
-            popoverDragHandle {
-                popoverDrag.entry = entry
-                return NSItemProvider(object: entry.rawValue as NSString)
+            reorderHandle(help: Localization.string("settings.popover.order.footer", language: appState.settings.language)) {
+                popoverDragChanged(entry, $0)
+            } onEnded: {
+                finishPopoverDrag()
             }
             SettingsDashedRule()
             Text("settings.popover.divider")
@@ -5170,26 +5156,68 @@ struct SettingsView: View {
             .buttonStyle(.borderless)
             .help(LocalizedStringKey("settings.popover.removeDivider"))
         }
-        .onDrop(of: [.plainText], delegate: popoverDropDelegate(for: entry))
+        .modifier(ReorderFollowModifier(id: entry.id, drag: popoverDrag))
     }
 
-    private func popoverDragHandle(_ onDrag: @escaping () -> NSItemProvider) -> some View {
+    private func reorderHandle(
+        help: String,
+        onChanged: @escaping (DragGesture.Value) -> Void,
+        onEnded: @escaping () -> Void
+    ) -> some View {
         Image(systemName: "line.3.horizontal")
             .font(.body)
             .foregroundStyle(.secondary)
             .frame(width: 28, height: 22)
             .contentShape(Rectangle())
-            .onDrag(onDrag)
+            .help(help)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .named(SettingsReorder.space))
+                    .onChanged(onChanged)
+                    .onEnded { _ in onEnded() }
+            )
     }
 
-    private func popoverDropDelegate(for entry: PopoverEntry) -> PopoverBlockDropDelegate {
-        PopoverBlockDropDelegate(
-            entry: entry,
-            drag: popoverDrag,
-            move: { item, target in
-                appState.settings.movePopoverEntry(item, to: target)
-            }
-        )
+    private func ringDragChanged(_ itemID: String, _ value: DragGesture.Value) {
+        let order = appState.settings.ringRows.flatMap { $0.filter(ringIsShown).map(\.id) }
+        ringItemDrag.beginIfNeeded(id: itemID, startY: value.startLocation.y, order: order)
+        ringItemDrag.pointerY = value.location.y
+        ringItemDrag.destination = ringItemDrag.destinationIndex(toward: value.location.y)
+    }
+
+    private func popoverDragChanged(_ entry: PopoverEntry, _ value: DragGesture.Value) {
+        let order = appState.settings.popoverOrder.map(\.id)
+        popoverDrag.beginIfNeeded(id: entry.id, startY: value.startLocation.y, order: order)
+        popoverDrag.pointerY = value.location.y
+        popoverDrag.destination = popoverDrag.destinationIndex(toward: value.location.y)
+    }
+
+    private func finishRingDrag() {
+        defer { ringItemDrag.end() }
+        guard let id = ringItemDrag.itemID else { return }
+        let y = ringItemDrag.pointerY
+        for row in appState.settings.ringRows.indices {
+            let key = SettingsReorder.ringRowEnd(row)
+            guard let frame = ringItemDrag.frames[key], y >= frame.minY, y <= frame.maxY else { continue }
+            appState.settings.moveRingItem(id: id, toEndOfRow: row)
+            return
+        }
+        guard let destination = ringItemDrag.destination,
+              ringItemDrag.frozenOrder.indices.contains(destination),
+              destination != ringItemDrag.frozenOrder.firstIndex(of: id)
+        else { return }
+        appState.settings.moveRingItem(id: id, to: ringItemDrag.frozenOrder[destination])
+    }
+
+    private func finishPopoverDrag() {
+        defer { popoverDrag.end() }
+        guard let id = popoverDrag.itemID,
+              let destination = popoverDrag.destination,
+              popoverDrag.frozenOrder.indices.contains(destination),
+              destination != popoverDrag.frozenOrder.firstIndex(of: id),
+              let dragged = appState.settings.popoverOrder.first(where: { $0.id == id }),
+              let target = appState.settings.popoverOrder.first(where: { $0.id == popoverDrag.frozenOrder[destination] })
+        else { return }
+        appState.settings.movePopoverEntry(dragged, to: target)
     }
 
     private func popoverVisibilityBinding(_ block: PopoverBlock) -> Binding<Bool> {
@@ -6197,9 +6225,16 @@ private struct CenteredPercentField: NSViewRepresentable {
     }
 }
 
-private final class PopoverBlockDragState {
-    var entry: PopoverEntry?
+private enum SettingsReorder {
+    static let space = "settingsReorder"
+
+    static func ringRowEnd(_ row: Int) -> String {
+        "row-end-\(row)"
+    }
 }
+
+@Observable
+private final class PopoverBlockDragState: ReorderDragSession {}
 
 private struct PopoverBlockDropDelegate: DropDelegate {
     var entry: PopoverEntry
@@ -6207,8 +6242,9 @@ private struct PopoverBlockDropDelegate: DropDelegate {
     var move: (PopoverEntry, PopoverEntry) -> Void
 
     func dropEntered(info: DropInfo) {
-        guard let item = drag.entry, item.id != entry.id else { return }
-        move(item, entry)
+        guard let item = drag.itemID, item != entry.id,
+              let dragged = PopoverEntry(rawValue: item) else { return }
+        move(dragged, entry)
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
@@ -6216,7 +6252,7 @@ private struct PopoverBlockDropDelegate: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        drag.entry = nil
+        drag.end()
         return true
     }
 }
@@ -6225,8 +6261,129 @@ private final class RingDragState {
     var slot: RingSlot?
 }
 
-private final class RingItemDragState {
+@Observable
+private final class RingItemDragState: ReorderDragSession {}
+
+/// Shared drag session for a settings list. The dragged row reads `pointerY`
+/// so it stays under the pointer while the order changes underneath it.
+@Observable
+private class ReorderDragSession {
     var itemID: String?
+    var pointerY: CGFloat = 0
+    var grabOffsetY: CGFloat = 0
+    var frames: [String: CGRect] = [:]
+    /// Layout captured when the drag starts. Live frames move when rows shift,
+    /// and using those for the dragged row makes it jump.
+    var frozenFrames: [String: CGRect] = [:]
+    var frozenOrder: [String] = []
+    var destination: Int?
+
+    func beginIfNeeded(id: String, startY: CGFloat, order: [String]) {
+        guard itemID != id else { return }
+        itemID = id
+        frozenFrames = frames
+        frozenOrder = order
+        destination = order.firstIndex(of: id)
+        let top = frozenFrames[id]?.minY ?? startY
+        grabOffsetY = startY - top
+        pointerY = startY
+    }
+
+    func end() {
+        itemID = nil
+        pointerY = 0
+        grabOffsetY = 0
+        frozenFrames = [:]
+        frozenOrder = []
+        destination = nil
+    }
+
+    func followOffset(for id: String) -> CGFloat {
+        guard itemID == id, let frame = frozenFrames[id] ?? frames[id] else { return 0 }
+        return pointerY - grabOffsetY - frame.minY
+    }
+
+    /// Where the dragged row would land, counted from the rows that stay put.
+    func destinationIndex(toward y: CGFloat) -> Int? {
+        guard let dragging = itemID else { return nil }
+        var dest = 0
+        for id in frozenOrder where id != dragging {
+            guard let frame = frozenFrames[id] else { continue }
+            if y > frame.midY { dest += 1 }
+        }
+        return dest
+    }
+
+    func displayOffset(for id: String) -> CGFloat {
+        if itemID == id { return followOffset(for: id) }
+        guard let dragging = itemID,
+              let from = frozenOrder.firstIndex(of: dragging),
+              let index = frozenOrder.firstIndex(of: id),
+              let destination,
+              let stride = stride(of: dragging)
+        else { return 0 }
+        if from < destination, index > from, index <= destination { return -stride }
+        if destination < from, index >= destination, index < from { return stride }
+        return 0
+    }
+
+    private func stride(of id: String) -> CGFloat? {
+        guard let index = frozenOrder.firstIndex(of: id), let frame = frozenFrames[id] else { return nil }
+        if index + 1 < frozenOrder.count, let next = frozenFrames[frozenOrder[index + 1]] {
+            return next.minY - frame.minY
+        }
+        if index > 0, let previous = frozenFrames[frozenOrder[index - 1]] {
+            return frame.minY - previous.minY
+        }
+        return frame.height
+    }
+}
+
+private struct ReorderFrameKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] { [:] }
+
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct ReorderFrameReporter: ViewModifier {
+    var id: String
+    var drag: ReorderDragSession
+
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { geo in
+                Color.clear.preference(
+                    key: ReorderFrameKey.self,
+                    value: [id: geo.frame(in: .named(SettingsReorder.space))]
+                )
+            }
+        }
+        .onPreferenceChange(ReorderFrameKey.self) { frames in
+            for (key, frame) in frames where drag.frames[key] != frame {
+                drag.frames[key] = frame
+            }
+        }
+    }
+}
+
+private struct ReorderFollowModifier: ViewModifier {
+    var id: String
+    var drag: ReorderDragSession
+
+    func body(content: Content) -> some View {
+        let dragging = drag.itemID == id
+        content
+            .modifier(ReorderFrameReporter(id: id, drag: drag))
+            .offset(y: drag.displayOffset(for: id))
+            .zIndex(dragging ? 1 : 0)
+            .shadow(color: .black.opacity(dragging ? 0.16 : 0), radius: dragging ? 8 : 0, y: dragging ? 3 : 0)
+            .transaction { transaction in
+                if dragging { transaction.animation = nil }
+            }
+            .animation(dragging ? nil : .snappy(duration: 0.18), value: drag.destination)
+    }
 }
 
 private enum ChargeBoltScope {
