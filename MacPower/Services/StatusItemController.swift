@@ -24,6 +24,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
     /// Clicks outside a menu-bar popover never reach this accessory app, so
     /// `.transient` alone leaves the panel up until the status item is clicked again.
     private var outsideClickMonitors: [Any] = []
+    /// Screen and click x from the status-item press that opened the panel.
+    /// The status button's window stays on the main display, so a click on
+    /// another menu bar would otherwise open the panel there.
+    private var popoverScreen: NSScreen?
+    private var popoverClickX: CGFloat?
     /// Holds the SwiftUI panel so a taller-than-screen layout can scroll
     /// instead of extending past the Dock.
     private let contentScrollView: NSScrollView = {
@@ -130,6 +135,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         // Remeasure before re-show so width stays locked at PopoverLayout.width.
         syncPopoverContentSize()
         showPopover(from: button)
+        placePopoverOnRememberedScreen()
         hugMenuBarIfArrowHidden()
     }
 
@@ -218,6 +224,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             popover.performClose(sender)
             return
         }
+        rememberPopoverScreen()
         // Build the open layout without motion so the rings do not slide up.
         // `show` itself must run after that transaction: disabling Core Animation
         // actions around `show` drops the popover window and the panel never appears.
@@ -243,6 +250,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         popover.contentViewController?.view.window?.makeKey()
         startOutsideClickMonitoring()
         DispatchQueue.main.async { [weak self] in
+            self?.placePopoverOnRememberedScreen()
+            self?.hugMenuBarIfArrowHidden()
             self?.restoreScrollFromCurrentFrames()
         }
     }
@@ -290,6 +299,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         allowPopoverOnFullScreenSpace()
+        placePopoverOnRememberedScreen()
     }
 
     private func allowPopoverOnFullScreenSpace() {
@@ -362,6 +372,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             syncPopoverContentSize()
         }
         setStatusItemHighlighted(true)
+        placePopoverOnRememberedScreen()
         hugMenuBarIfArrowHidden()
         startOutsideClickMonitoring()
     }
@@ -397,6 +408,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             let sameHeight = abs(self.popover.contentSize.height - visibleHeight) < 0.5
             guard !sameWidth || !sameHeight else { return }
             self.syncPopoverContentSize()
+            self.placePopoverOnRememberedScreen()
             self.hugMenuBarIfArrowHidden()
         }
     }
@@ -448,8 +460,13 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
 
     /// Room under the menu bar and above the Dock. The arrow, when shown, sits outside the content.
     private func maximumPopoverHeight() -> CGFloat {
-        let screen = statusItem.button?.window?.screen ?? NSScreen.main
-        let visible = screen?.visibleFrame.height ?? 800
+        let screen = popoverScreen ?? statusItem.button?.window?.screen ?? NSScreen.main
+        let visible: CGFloat
+        if let screen {
+            visible = Self.menuBarBottom(on: screen) - screen.visibleFrame.minY
+        } else {
+            visible = 800
+        }
         let arrow: CGFloat = appState.settings.showPopoverArrow ? (defaultArrowHeight ?? 13) : 0
         return max(280, visible - arrow - 10)
     }
@@ -503,6 +520,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         stopOutsideClickMonitoring()
+        popoverScreen = nil
+        popoverClickX = nil
         rememberScrollOffset()
         setStatusItemHighlighted(false)
         var transaction = Transaction()
@@ -585,14 +604,100 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         applyArrowHeight(hidden: true)
         guard let content = popover.contentViewController?.view,
               let window = content.window else { return }
-        let screen = window.screen
+        let screen = popoverScreen
+            ?? window.screen
             ?? NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
             ?? NSScreen.main
         guard let screen else { return }
 
         let contentOnScreen = window.convertToScreen(content.convert(content.bounds, to: nil))
-        let delta = screen.visibleFrame.maxY - contentOnScreen.maxY
+        let delta = Self.menuBarBottom(on: screen) - contentOnScreen.maxY
         guard delta > 0.5 else { return }
         window.setFrame(window.frame.offsetBy(dx: 0, dy: delta), display: true, animate: false)
+    }
+
+    private func rememberPopoverScreen() {
+        let mouse = NSEvent.mouseLocation
+        popoverClickX = mouse.x
+        popoverScreen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
+            ?? statusItem.button?.window?.screen
+    }
+
+    /// `NSPopover` anchors to the status button, and that button's window stays
+    /// on the main display. Move the panel onto the menu bar that was clicked.
+    private func placePopoverOnRememberedScreen() {
+        guard let screen = popoverScreen,
+              let window = popover.contentViewController?.view.window,
+              let button = statusItem.button,
+              let buttonWindow = button.window else { return }
+        let currentScreen = window.screen ?? buttonWindow.screen
+        guard let currentScreen, currentScreen != screen else { return }
+
+        let buttonRect = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        let clickX = popoverClickX ?? buttonRect.midX
+        var frame = window.frame
+        frame.origin.x = clickX + (window.frame.midX - buttonRect.midX) - frame.width / 2
+        let margin: CGFloat = 8
+        let minX = screen.frame.minX + margin
+        let maxX = screen.frame.maxX - frame.width - margin
+        if maxX >= minX {
+            frame.origin.x = min(max(frame.origin.x, minX), maxX)
+        } else {
+            frame.origin.x = screen.frame.midX - frame.width / 2
+        }
+
+        let gap = Self.menuBarBottom(on: currentScreen) - window.frame.maxY
+        frame.origin.y = Self.menuBarBottom(on: screen) - gap - frame.height
+        window.setFrame(frame, display: true, animate: false)
+    }
+
+    /// Underside of the menu bar. The main display subtracts it from
+    /// `visibleFrame`; a secondary display can report the full frame even
+    /// while its menu bar is showing, so that bar is measured directly.
+    static func menuBarBottom(on screen: NSScreen) -> CGFloat {
+        menuBarBottom(
+            frame: screen.frame,
+            visibleFrame: screen.visibleFrame,
+            measuredMenuBarHeight: measuredMenuBarHeight(on: screen)
+        )
+    }
+
+    nonisolated static func menuBarBottom(frame: NSRect, visibleFrame: NSRect, measuredMenuBarHeight: CGFloat?) -> CGFloat {
+        let inset = frame.maxY - visibleFrame.maxY
+        if inset > 0.5 { return visibleFrame.maxY }
+        if let measuredMenuBarHeight, measuredMenuBarHeight > 0.5 {
+            return frame.maxY - measuredMenuBarHeight
+        }
+        return frame.maxY
+    }
+
+    private static func measuredMenuBarHeight(on screen: NSScreen) -> CGFloat? {
+        guard let main = NSScreen.screens.first,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]
+        else { return nil }
+        for window in windows {
+            guard (window[kCGWindowOwnerName as String] as? String) == "Window Server",
+                  (window[kCGWindowName as String] as? String) == "Menubar",
+                  let bounds = window[kCGWindowBounds as String] as? [String: Any],
+                  let width = cgFloat(bounds["Width"]),
+                  let height = cgFloat(bounds["Height"]),
+                  let cgX = cgFloat(bounds["X"]),
+                  let cgY = cgFloat(bounds["Y"])
+            else { continue }
+            let appKitY = main.frame.maxY - (cgY + height)
+            guard abs(width - screen.frame.width) < 2,
+                  abs(cgX - screen.frame.minX) < 2,
+                  abs(appKitY + height - screen.frame.maxY) < 2
+            else { continue }
+            return height
+        }
+        return nil
+    }
+
+    private static func cgFloat(_ value: Any?) -> CGFloat? {
+        if let number = value as? NSNumber { return CGFloat(truncating: number) }
+        if let value = value as? CGFloat { return value }
+        if let value = value as? Double { return CGFloat(value) }
+        return nil
     }
 }
