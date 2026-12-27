@@ -324,9 +324,7 @@ extension LowPowerButtonColor {
 
 struct LowPowerSection: View {
     var strategy: LowPowerPreset?
-    var savedStrategy: LowPowerPreset?
     var lowPowerOn: Bool?
-    var externalConnected: Bool
     var failed: Bool
     var language: AppLanguage
     var panelWidth: CGFloat
@@ -374,13 +372,6 @@ struct LowPowerSection: View {
             )
             if lowPowerOn != nil || strategy != nil {
                 buttons
-                // Keep the popover height steady when the override notice changes.
-                Text(Localization.string("popover.lowPower.override", language: language))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(isOverridden ? 1 : 0)
-                    .accessibilityHidden(!isOverridden)
             } else {
                 Text(Localization.string("popover.lowPower.reading", language: language))
                     .font(.callout)
@@ -397,10 +388,6 @@ struct LowPowerSection: View {
         .animation(nil, value: strategy)
         .animation(nil, value: lowPowerOn)
         .animation(nil, value: failed)
-    }
-
-    private var isOverridden: Bool {
-        savedStrategy?.isOverridden(current: lowPowerOn, externalConnected: externalConnected) == true
     }
 
     @ViewBuilder
